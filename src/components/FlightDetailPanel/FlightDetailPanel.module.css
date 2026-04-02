@@ -1,0 +1,118 @@
+.panel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 240px;
+  background: var(--panel-bg);
+  border-left: 1px solid var(--panel-border);
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  outline: none;
+
+  /* Slide-in from right */
+  animation: slideIn 0.22s ease forwards;
+}
+
+@keyframes slideIn {
+  from { transform: translateX(100%); opacity: 0; }
+  to   { transform: translateX(0);    opacity: 1; }
+}
+
+/* ── Emergency banner ───────────────────────────────────────── */
+.emergencyBanner {
+  padding: 8px 12px;
+  background: var(--alert);
+  color: #fff;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+/* ── Header row ─────────────────────────────────────────────── */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 12px 10px;
+  flex-shrink: 0;
+}
+
+.callsign {
+  font-family: var(--font-mono);
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--ui-accent);
+  letter-spacing: 0.06em;
+}
+
+.closeBtn {
+  background: none;
+  border: none;
+  color: var(--ui-text-muted);
+  font-size: 14px;
+  cursor: pointer;
+  padding: 4px 6px;
+  border-radius: 2px;
+  line-height: 1;
+  transition: color 0.15s;
+}
+.closeBtn:hover,
+.closeBtn:focus-visible {
+  color: var(--ui-text);
+  outline: 1px solid var(--panel-border);
+}
+
+/* ── Divider ────────────────────────────────────────────────── */
+.divider {
+  height: 1px;
+  background: var(--panel-border);
+  flex-shrink: 0;
+  margin: 0 12px;
+}
+
+/* ── Data list ──────────────────────────────────────────────── */
+.dataList {
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  gap: 0;
+  padding: 8px 0;
+  flex-shrink: 0;
+}
+
+.label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--ui-text-muted);
+  letter-spacing: 0.08em;
+  padding: 5px 0 5px 12px;
+  align-self: center;
+}
+
+.value {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ui-text);
+  padding: 5px 12px 5px 4px;
+  align-self: center;
+  word-break: break-all;
+}
+
+.value.alert {
+  color: var(--alert);
+  font-weight: 500;
+}
+
+.value.muted {
+  color: var(--ui-text-muted);
+}
+
+.value.small {
+  font-size: 10px;
+  color: var(--ui-text-muted);
+}

@@ -1,0 +1,72 @@
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px;
+  height: 36px;
+  flex-shrink: 0;
+  background: var(--panel-bg);
+  border-top: 1px solid var(--panel-border);
+  z-index: 20;
+}
+
+/* ── Toggle buttons ─────────────────────────────────────────── */
+.btn {
+  background: none;
+  border: 1px solid var(--panel-border);
+  border-radius: 2px;
+  color: var(--ui-text-muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  padding: 3px 8px;
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s;
+  white-space: nowrap;
+}
+
+.btn:hover,
+.btn:focus-visible {
+  border-color: var(--ui-text);
+  color: var(--ui-text);
+  outline: none;
+}
+
+.btn.active {
+  border-color: var(--ui-accent);
+  color: var(--ui-accent);
+}
+
+/* ── Altitude select ────────────────────────────────────────── */
+.select {
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  border-radius: 2px;
+  color: var(--ui-text-muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  padding: 3px 6px;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.select:focus {
+  outline: 1px solid var(--ui-accent);
+  outline-offset: 1px;
+  color: var(--ui-text);
+  border-color: var(--ui-accent);
+}
+
+/* ── Spacer ─────────────────────────────────────────────────── */
+.spacer { flex: 1; }
+
+/* ── Stats ──────────────────────────────────────────────────── */
+.stat {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--ui-text-muted);
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}

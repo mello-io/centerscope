@@ -1,24 +1,33 @@
 import { create } from 'zustand'
 
-const useRadarStore = create((set) => ({
-  // ── State ──────────────────────────────────────────────────
-  selectedRegion: null,      // current Center ATC region config object
-  aircraft: [],              // normalized aircraft array from OpenSky
-  selectedAircraft: null,    // clicked aircraft object
-  isLoading: false,
-  lastUpdated: null,         // UTC timestamp of last successful poll
-  alertAircraft: [],         // icao24s with emergency squawks (7500/7600/7700)
-  positionHistory: {},       // { [icao24]: [{ lat, lon, ts }, ...] } — last 5 positions
+const useRadarStore = create((set, get) => ({
+  // ── Core state ─────────────────────────────────────────────
+  selectedRegion:   null,
+  aircraft:         [],
+  selectedAircraft: null,
+  isLoading:        false,
+  lastUpdated:      null,
+  alertAircraft:    [],
+  positionHistory:  {},
+
+  // ── UI controls ────────────────────────────────────────────
+  showRangeRings:   true,
+  showGround:       false,          // ground traffic toggle
+  altitudeFilter:   'ALL',          // 'ALL' | 'LOW' | 'HIGH'
+  searchQuery:      '',
+  searchError:      false,          // true = last search had no match
 
   // ── Actions ────────────────────────────────────────────────
   setRegion: (region) =>
     set({
-      selectedRegion: region,
-      aircraft: [],
-      selectedAircraft: null,
-      alertAircraft: [],
+      selectedRegion:  region,
+      aircraft:        [],
+      selectedAircraft:null,
+      alertAircraft:   [],
       positionHistory: {},
-      lastUpdated: null,
+      lastUpdated:     null,
+      searchQuery:     '',
+      searchError:     false,
     }),
 
   setAircraft: (aircraftList) =>
@@ -27,7 +36,6 @@ const useRadarStore = create((set) => ({
         .filter((a) => ['7500', '7600', '7700'].includes(String(a.squawk)))
         .map((a) => a.icao24)
 
-      // Build position history: append current position, keep last 5
       const positionHistory = { ...state.positionHistory }
       for (const a of aircraftList) {
         if (a.lat == null || a.lon == null) continue
@@ -38,16 +46,37 @@ const useRadarStore = create((set) => ({
         ].slice(-5)
       }
 
-      return { aircraft: aircraftList, alertAircraft, positionHistory }
+      // Keep selectedAircraft in sync with latest data
+      const selected = state.selectedAircraft
+      const updatedSelected = selected
+        ? (aircraftList.find((a) => a.icao24 === selected.icao24) ?? selected)
+        : null
+
+      return { aircraft: aircraftList, alertAircraft, positionHistory, selectedAircraft: updatedSelected }
     }),
 
-  selectAircraft: (aircraft) => set({ selectedAircraft: aircraft }),
+  selectAircraft:  (aircraft) => set({ selectedAircraft: aircraft }),
+  clearSelection:  ()         => set({ selectedAircraft: null }),
+  setLoading:      (v)        => set({ isLoading: v }),
+  setLastUpdated:  (ts)       => set({ lastUpdated: ts }),
 
-  clearSelection: () => set({ selectedAircraft: null }),
+  // UI control actions
+  toggleRangeRings: ()  => set((s) => ({ showRangeRings: !s.showRangeRings })),
+  toggleGround:     ()  => set((s) => ({ showGround: !s.showGround })),
+  setAltitudeFilter:(v) => set({ altitudeFilter: v }),
+  setSearchQuery:   (q) => set({ searchQuery: q, searchError: false }),
+  setSearchError:   (v) => set({ searchError: v }),
 
-  setLoading: (isLoading) => set({ isLoading }),
-
-  setLastUpdated: (ts) => set({ lastUpdated: ts }),
+  // Derived: aircraft list after client-side filters
+  filteredAircraft: () => {
+    const { aircraft, altitudeFilter, showGround } = get()
+    return aircraft.filter((a) => {
+      if (!showGround && a.onGround) return false
+      if (altitudeFilter === 'LOW'  && a.baroAltitude != null && a.baroAltitude > 5486) return false  // >FL180
+      if (altitudeFilter === 'HIGH' && (a.baroAltitude == null || a.baroAltitude <= 5486)) return false
+      return true
+    })
+  },
 }))
 
 export default useRadarStore

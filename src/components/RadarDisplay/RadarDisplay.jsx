@@ -1,4 +1,4 @@
-import { useEffect, useRef, useCallback } from 'react'
+import { useEffect, useRef, useCallback, forwardRef, useImperativeHandle } from 'react'
 import maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import * as turf from '@turf/turf'
@@ -68,17 +68,21 @@ function createBlipIcon(map) {
 // ── Tag offset: how far upper-right to push the data tag (pixels) ─
 const TAG_OFFSET = [14, -22]
 
-export default function RadarDisplay() {
+const RadarDisplay = forwardRef(function RadarDisplay(_, ref) {
   const mapContainer    = useRef(null)
   const mapRef          = useRef(null)
   const prevAircraftRef = useRef([])
 
   const selectedRegion   = useRadarStore((s) => s.selectedRegion)
-  const aircraft         = useRadarStore((s) => s.aircraft)
+  const filteredAircraft = useRadarStore((s) => s.filteredAircraft())
   const selectedAircraft = useRadarStore((s) => s.selectedAircraft)
   const positionHistory  = useRadarStore((s) => s.positionHistory)
+  const showRangeRings   = useRadarStore((s) => s.showRangeRings)
   const selectAircraft   = useRadarStore((s) => s.selectAircraft)
   const clearSelection   = useRadarStore((s) => s.clearSelection)
+
+  // Expose the MapLibre map instance to parent via ref
+  useImperativeHandle(ref, () => ({ current: mapRef.current }), [])
 
   // ── Map init ────────────────────────────────────────────────
   useEffect(() => {
@@ -132,8 +136,10 @@ export default function RadarDisplay() {
     })
 
     mapRef.current = map
+    // Update imperative handle after map is created
+    if (ref && typeof ref === 'object') ref.current = { current: map }
     return () => { map.remove(); mapRef.current = null }
-  }, [selectAircraft, clearSelection])
+  }, [selectAircraft, clearSelection, ref])
 
   // ── Region change → fly + reload boundary / rings ──────────
   useEffect(() => {
@@ -152,9 +158,9 @@ export default function RadarDisplay() {
   useEffect(() => {
     const map = mapRef.current
     if (!map || !map.isStyleLoaded()) return
-    updateAircraftLayers(map, aircraft, selectedAircraft, positionHistory)
-    prevAircraftRef.current = aircraft
-  }, [aircraft, selectedAircraft, positionHistory])
+    updateAircraftLayers(map, filteredAircraft, selectedAircraft, positionHistory)
+    prevAircraftRef.current = filteredAircraft
+  }, [filteredAircraft, selectedAircraft, positionHistory])
 
   // ── Selected aircraft change → update highlight only ───────
   useEffect(() => {
@@ -163,13 +169,24 @@ export default function RadarDisplay() {
     updateAircraftLayers(map, prevAircraftRef.current, selectedAircraft, positionHistory)
   }, [selectedAircraft, positionHistory])
 
+  // ── Range rings visibility toggle ──────────────────────────
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !map.isStyleLoaded()) return
+    const vis = showRangeRings ? 'visible' : 'none'
+    if (map.getLayer(LAYER.RANGE_RINGS))  map.setLayoutProperty(LAYER.RANGE_RINGS,  'visibility', vis)
+    if (map.getLayer(LAYER.AZIMUTH_LINES)) map.setLayoutProperty(LAYER.AZIMUTH_LINES, 'visibility', vis)
+  }, [showRangeRings])
+
   return (
     <div className={styles.wrapper}>
       <div ref={mapContainer} className={styles.map} />
       <div className={styles.scanlines} aria-hidden="true" />
     </div>
   )
-}
+})
+
+export default RadarDisplay
 
 // ── Static geography layers ───────────────────────────────────
 

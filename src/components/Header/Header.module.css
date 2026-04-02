@@ -1,0 +1,108 @@
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  height: 44px;
+  flex-shrink: 0;
+  background-color: var(--panel-bg);
+  border-bottom: 1px solid var(--panel-border);
+  z-index: 20;
+  gap: 16px;
+}
+
+/* ── Wordmark ────────────────────────────────────────────────── */
+.wordmark {
+  font-family: var(--font-ui);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  color: var(--ui-accent);
+  text-transform: uppercase;
+  -webkit-user-select: none;
+  user-select: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* ── Center region label ─────────────────────────────────────── */
+.regionLabel {
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  color: var(--ui-text-muted);
+  text-align: center;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ── Right cluster ───────────────────────────────────────────── */
+.right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+/* ── UTC clock ───────────────────────────────────────────────── */
+.clock {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ui-text-muted);
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+
+/* ── Live indicator ──────────────────────────────────────────── */
+.liveWrap {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.dot.live {
+  background: var(--ui-accent);
+  box-shadow: 0 0 5px var(--ui-accent);
+  animation: pulse-live 2s ease-in-out infinite;
+}
+
+.dot.stale {
+  background: #e6a817;
+  box-shadow: 0 0 5px #e6a817;
+}
+
+.dot.idle {
+  background: var(--ui-text-muted);
+}
+
+.dot.loading {
+  animation: pulse-sync 0.6s ease-in-out infinite alternate;
+}
+
+@keyframes pulse-live {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.4; }
+}
+
+@keyframes pulse-sync {
+  from { opacity: 0.3; }
+  to   { opacity: 1; }
+}
+
+.liveLabel {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  color: var(--ui-text-muted);
+}

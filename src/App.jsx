@@ -1,26 +1,28 @@
+import { useRef } from 'react'
 import { useAircraftPolling } from './hooks/useAircraftPolling'
 import RadarDisplay from './components/RadarDisplay/RadarDisplay'
-import RegionSelector from './components/RegionSelector/RegionSelector'
+import SweepLine from './components/SweepLine/SweepLine'
+import FlightDetailPanel from './components/FlightDetailPanel/FlightDetailPanel'
+import Header from './components/Header/Header'
+import BottomControls from './components/BottomControls/BottomControls'
+import CallsignSearch from './components/CallsignSearch/CallsignSearch'
 import styles from './App.module.css'
 
 export default function App() {
-  // Start polling as soon as a region is selected
   useAircraftPolling()
+  const mapRef = useRef(null)
 
   return (
     <div className={styles.shell}>
-      <header className={styles.header}>
-        <span className={styles.wordmark}>CENTERSCOPE</span>
-        <RegionSelector />
-      </header>
+      <Header mapRef={mapRef} />
 
       <main className={styles.radarWrapper}>
-        <RadarDisplay />
-        {/* Phase 4.1 — SweepLine */}
-        {/* Phase 4.2 — FlightDetailPanel */}
+        <RadarDisplay ref={mapRef} />
+        <SweepLine />
+        <FlightDetailPanel />
       </main>
 
-      {/* Phase 4.4 — BottomControls */}
+      <BottomControls />
     </div>
   )
 }
