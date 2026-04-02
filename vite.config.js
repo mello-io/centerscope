@@ -14,6 +14,6 @@ export default defineConfig({
         },
       },
     },
-    chunkSizeWarningLimit: 1100,
+    chunkSizeWarningLimit: 1200,
   },
 })

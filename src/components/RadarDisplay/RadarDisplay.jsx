@@ -4,11 +4,13 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import * as turf from '@turf/turf'
 
 import useRadarStore from '../../store/radarStore'
-import { rangeRings, azimuthLines, formatAltitude, msToKnots, formatVerticalRate } from '../../utils/geo'
+import { rangeRings, azimuthLines, circleNM, formatAltitude, msToKnots, formatVerticalRate } from '../../utils/geo'
 import { isEmergency } from '../../utils/squawk'
+import { fetchAirspaces } from '../../services/openaip'
 import blankStyle from '../../data/blank-style.json'
 import neCountries from '../../data/geojson/ne_countries.json'
 import neStates from '../../data/geojson/ne_states.json'
+import airports from '../../data/airports.json'
 
 import styles from './RadarDisplay.module.css'
 
@@ -20,6 +22,9 @@ const LAYER = {
   CENTER_BORDER:   'center-border',
   RANGE_RINGS:     'range-rings',
   AZIMUTH_LINES:   'azimuth-lines',
+  TRACON_FILL:     'tracon-fill',
+  TRACON_BORDER:   'tracon-border',
+  TRACON_LABEL:    'tracon-label',
   TRAIL:           'aircraft-trail',
   BLIP:            'aircraft-blip',
   BLIP_SELECTED:   'aircraft-blip-selected',
@@ -34,10 +39,13 @@ const SOURCE = {
   CENTER_BOUNDARY: 'center-boundary',
   RANGE_RINGS:     'range-rings',
   AZIMUTH_LINES:   'azimuth-lines',
+  TRACON:          'tracon',
   AIRCRAFT:        'aircraft',
   TRAIL:           'aircraft-trail',
   TAG_LEADER:      'aircraft-tag-leader',
 }
+
+const TRACON_RADIUS_NM = 30
 
 // Triangle blip icon — drawn once into a canvas and registered as a MapLibre image
 const BLIP_SIZE = 14
@@ -154,6 +162,42 @@ const RadarDisplay = forwardRef(function RadarDisplay(_, ref) {
     map.isStyleLoaded() ? go() : map.once('load', go)
   }, [selectedRegion])
 
+  // ── TRACON / approach zones → load on region change ────────
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !selectedRegion) return
+
+    const load = async () => {
+      // Try real OpenAIP data first
+      const fc = await fetchAirspaces(selectedRegion.bounds, selectedRegion.id).catch(() => null)
+
+      if (!map.isStyleLoaded()) return
+
+      if (fc && fc.features.length > 0) {
+        map.getSource(SOURCE.TRACON)?.setData(fc)
+      } else {
+        // Fallback: 30 NM rings around each approachAirport
+        const fallbackFeatures = (selectedRegion.approachAirports ?? [])
+          .map((ident) => airports.find((a) => a.ident === ident))
+          .filter(Boolean)
+          .map((ap) => ({
+            ...circleNM([ap.longitude_deg, ap.latitude_deg], TRACON_RADIUS_NM),
+            properties: { name: ap.ident, icaoClass: 'APPROX' },
+          }))
+        map.getSource(SOURCE.TRACON)?.setData({
+          type: 'FeatureCollection',
+          features: fallbackFeatures,
+        })
+      }
+    }
+
+    if (mapRef.current?.isStyleLoaded()) {
+      load()
+    } else {
+      mapRef.current?.once('load', load)
+    }
+  }, [selectedRegion])
+
   // ── Aircraft data update → refresh all aircraft layers ─────
   useEffect(() => {
     const map = mapRef.current
@@ -206,6 +250,45 @@ function addStaticLayers(map) {
     paint: { 'fill-color': '#0d2e0d', 'fill-opacity': 0.15 } })
   map.addLayer({ id: LAYER.CENTER_BORDER, type: 'line', source: SOURCE.CENTER_BOUNDARY,
     paint: { 'line-color': '#1a5c1a', 'line-width': 1.5, 'line-opacity': 0.9 } })
+
+  // TRACON / Approach zones
+  map.addSource(SOURCE.TRACON, { type: 'geojson', data: emptyFC })
+  map.addLayer({
+    id: LAYER.TRACON_FILL, type: 'fill', source: SOURCE.TRACON,
+    paint: { 'fill-color': '#b0d4f1', 'fill-opacity': 0.03 },
+  })
+  map.addLayer({
+    id: LAYER.TRACON_BORDER, type: 'line', source: SOURCE.TRACON,
+    paint: {
+      'line-color': '#b0d4f1',
+      'line-width': 1,
+      'line-opacity': 0.6,
+      'line-dasharray': [4, 3],
+    },
+  })
+  map.addLayer({
+    id: LAYER.TRACON_LABEL, type: 'symbol', source: SOURCE.TRACON,
+    layout: {
+      'text-field': [
+        'case',
+        ['==', ['get', 'icaoClass'], 'APPROX'],
+        ['concat', ['get', 'name'], ' [APPROX]'],
+        ['concat', 'CL ', ['get', 'icaoClass'], ' — ', ['get', 'name']],
+      ],
+      'text-font': ['Open Sans Regular'],
+      'text-size': 9,
+      'text-anchor': 'center',
+      'symbol-placement': 'point',
+      'text-allow-overlap': false,
+    },
+    paint: {
+      'text-color': '#8ab8d4',
+      'text-halo-color': '#060e06',
+      'text-halo-width': 1,
+      'text-opacity': 0.8,
+    },
+    minzoom: 6,
+  })
 
   map.addSource(SOURCE.RANGE_RINGS, { type: 'geojson', data: emptyFC })
   map.addLayer({ id: LAYER.RANGE_RINGS, type: 'line', source: SOURCE.RANGE_RINGS,

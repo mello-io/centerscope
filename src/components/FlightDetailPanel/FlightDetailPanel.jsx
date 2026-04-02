@@ -1,5 +1,6 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import useRadarStore from '../../store/radarStore'
+import { enrichFlight } from '../../services/aviationstack'
 import { formatAltitude, msToKnots, formatVerticalRate } from '../../utils/geo'
 import { isEmergency, getSquawkLabel } from '../../utils/squawk'
 import styles from './FlightDetailPanel.module.css'
@@ -10,7 +11,23 @@ export default function FlightDetailPanel() {
   const clearSelection   = useRadarStore((s) => s.clearSelection)
   const panelRef         = useRef(null)
 
-  // Close on Escape key
+  const [enriched, setEnriched] = useState(null)
+  const [enriching, setEnriching] = useState(false)
+
+  // Fetch enrichment whenever a new aircraft is selected
+  useEffect(() => {
+    if (!selectedAircraft) { setEnriched(null); return }
+
+    setEnriched(null)
+    setEnriching(true)
+
+    enrichFlight(selectedAircraft.callsign)
+      .then(setEnriched)
+      .catch(() => setEnriched(null))
+      .finally(() => setEnriching(false))
+  }, [selectedAircraft?.icao24])
+
+  // Close on Escape
   useEffect(() => {
     if (!selectedAircraft) return
     function onKey(e) { if (e.key === 'Escape') clearSelection() }
@@ -25,19 +42,30 @@ export default function FlightDetailPanel() {
 
   if (!selectedAircraft) return null
 
-  const ac       = selectedAircraft
+  const ac        = selectedAircraft
   const emergency = isEmergency(ac.squawk)
   const sqLabel   = getSquawkLabel(ac.squawk)
 
-  const alt  = formatAltitude(ac.baroAltitude) ?? '—'
-  const spd  = ac.velocity    != null ? `${msToKnots(ac.velocity)} KTS` : '—'
-  const hdg  = ac.heading     != null ? `${Math.round(ac.heading)}°` : '—'
-  const vs   = formatVerticalRate(ac.verticalRate)
-  const lat  = ac.lat?.toFixed(4) ?? '—'
-  const lon  = ac.lon?.toFixed(4) ?? '—'
+  const alt   = formatAltitude(ac.baroAltitude) ?? '—'
+  const spd   = ac.velocity    != null ? `${msToKnots(ac.velocity)} KTS` : '—'
+  const hdg   = ac.heading     != null ? `${Math.round(ac.heading)}°` : '—'
+  const vs    = formatVerticalRate(ac.verticalRate)
+  const lat   = ac.lat?.toFixed(4) ?? '—'
+  const lon   = ac.lon?.toFixed(4) ?? '—'
   const updTs = lastUpdated
     ? new Date(lastUpdated).toISOString().replace('T', ' ').substring(0, 19) + ' UTC'
     : '—'
+
+  // Enriched field helpers
+  const e = enriched
+  const originStr = e?.originIata
+    ? `${e.originIata}${e.originName ? ' / ' + e.originName : ''}`
+    : enriching ? '…' : '—'
+  const destStr = e?.destIata
+    ? `${e.destIata}${e.destName ? ' / ' + e.destName : ''}`
+    : enriching ? '…' : '—'
+  const typeStr    = e?.aircraftType ?? (enriching ? '…' : '—')
+  const airlineStr = e?.airline      ?? (enriching ? '…' : '—')
 
   return (
     <aside
@@ -69,12 +97,12 @@ export default function FlightDetailPanel() {
 
       <div className={styles.divider} />
 
-      {/* Enriched fields — placeholders until Phase 5 */}
+      {/* Enriched fields */}
       <dl className={styles.dataList}>
-        <Row label="TYPE"   value="—" muted />
-        <Row label="OPER"   value="—" muted />
-        <Row label="ORIG"   value="—" muted />
-        <Row label="DEST"   value="—" muted />
+        <Row label="TYPE" value={typeStr}    muted={!e?.aircraftType} />
+        <Row label="OPER" value={airlineStr} muted={!e?.airline} />
+        <Row label="ORIG" value={originStr}  muted={!e?.originIata} />
+        <Row label="DEST" value={destStr}    muted={!e?.destIata} />
       </dl>
 
       <div className={styles.divider} />
@@ -85,11 +113,7 @@ export default function FlightDetailPanel() {
         <Row label="SPD"    value={spd} />
         <Row label="HDG"    value={hdg} />
         <Row label="V/S"    value={vs} />
-        <Row
-          label="SQUAWK"
-          value={ac.squawk ?? '—'}
-          alert={emergency}
-        />
+        <Row label="SQUAWK" value={ac.squawk ?? '—'} alert={emergency} />
         <Row label="ICAO24" value={ac.icao24} />
         <Row label="LAT"    value={lat} />
         <Row label="LON"    value={lon} />
@@ -103,7 +127,12 @@ function Row({ label, value, alert, muted, small }) {
   return (
     <>
       <dt className={styles.label}>{label}</dt>
-      <dd className={`${styles.value} ${alert ? styles.alert : ''} ${muted ? styles.muted : ''} ${small ? styles.small : ''}`}>
+      <dd className={[
+        styles.value,
+        alert ? styles.alert : '',
+        muted ? styles.muted : '',
+        small ? styles.small : '',
+      ].filter(Boolean).join(' ')}>
         {value}
       </dd>
     </>
