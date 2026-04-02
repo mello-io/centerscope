@@ -29,6 +29,7 @@ jobs:
         env:
           VITE_OPENSKY_CLIENT_ID:      ${{ secrets.VITE_OPENSKY_CLIENT_ID }}
           VITE_OPENSKY_CLIENT_SECRET:  ${{ secrets.VITE_OPENSKY_CLIENT_SECRET }}
+          VITE_WORKER_URL:             ${{ secrets.VITE_WORKER_URL }}
           VITE_OPENAIP_KEY:        ${{ secrets.VITE_OPENAIP_KEY }}
           VITE_AVIATIONSTACK_KEY:  ${{ secrets.VITE_AVIATIONSTACK_KEY }}
         run: npm run build

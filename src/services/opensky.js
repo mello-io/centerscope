@@ -6,7 +6,7 @@
  * files need to change.
  */
 
-const BASE_URL = 'https://api.adsb.lol'
+const BASE_URL = import.meta.env.VITE_WORKER_URL ?? 'https://api.adsb.lol'
 
 /**
  * Normalise a raw adsb.fi aircraft object into the app's Aircraft shape.
@@ -40,10 +40,9 @@ function normalizeAc(ac) {
 export async function fetchAircraft(bounds, { includeGround = false } = {}) {
   const { lamin, lamax, lomin, lomax } = bounds
 
-  // adsb.lol point radius: /v2/lat/{lat}/lon/{lon}/dist/{nm}
   const centerLat = ((lamin + lamax) / 2).toFixed(4)
   const centerLon = ((lomin + lomax) / 2).toFixed(4)
-  const url = `${BASE_URL}/v2/lat/${centerLat}/lon/${centerLon}/dist/250`
+  const url = `${BASE_URL}/aircraft/?lat=${centerLat}&lon=${centerLon}&dist=250`
 
   const res = await fetch(url, {
     signal: AbortSignal.timeout(10_000),
