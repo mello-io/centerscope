@@ -4,40 +4,85 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import * as turf from '@turf/turf'
 
 import useRadarStore from '../../store/radarStore'
-import { rangeRings, azimuthLines } from '../../utils/geo'
+import { rangeRings, azimuthLines, formatAltitude, msToKnots, formatVerticalRate } from '../../utils/geo'
+import { isEmergency } from '../../utils/squawk'
 import blankStyle from '../../data/blank-style.json'
 import neCountries from '../../data/geojson/ne_countries.json'
 import neStates from '../../data/geojson/ne_states.json'
 
 import styles from './RadarDisplay.module.css'
 
-// Layer IDs — kept as constants to avoid typos
+// ── Layer / Source ID constants ───────────────────────────────
 const LAYER = {
-  GEO_COUNTRIES:    'geo-countries',
-  GEO_STATES:       'geo-states',
-  CENTER_FILL:      'center-fill',
-  CENTER_BORDER:    'center-border',
-  RANGE_RINGS:      'range-rings',
-  AZIMUTH_LINES:    'azimuth-lines',
+  GEO_COUNTRIES:   'geo-countries',
+  GEO_STATES:      'geo-states',
+  CENTER_FILL:     'center-fill',
+  CENTER_BORDER:   'center-border',
+  RANGE_RINGS:     'range-rings',
+  AZIMUTH_LINES:   'azimuth-lines',
+  TRAIL:           'aircraft-trail',
+  BLIP:            'aircraft-blip',
+  BLIP_SELECTED:   'aircraft-blip-selected',
+  SELECT_RING:     'aircraft-select-ring',
+  TAG_LEADER:      'aircraft-tag-leader',
+  TAG_TEXT:        'aircraft-tag-text',
 }
 
 const SOURCE = {
-  GEO_COUNTRIES:  'ne-countries',
-  GEO_STATES:     'ne-states',
-  CENTER_BOUNDARY:'center-boundary',
-  RANGE_RINGS:    'range-rings',
-  AZIMUTH_LINES:  'azimuth-lines',
+  GEO_COUNTRIES:   'ne-countries',
+  GEO_STATES:      'ne-states',
+  CENTER_BOUNDARY: 'center-boundary',
+  RANGE_RINGS:     'range-rings',
+  AZIMUTH_LINES:   'azimuth-lines',
+  AIRCRAFT:        'aircraft',
+  TRAIL:           'aircraft-trail',
+  TAG_LEADER:      'aircraft-tag-leader',
 }
 
-export default function RadarDisplay() {
-  const mapContainer = useRef(null)
-  const mapRef       = useRef(null)
-  const selectedRegion = useRadarStore((s) => s.selectedRegion)
+// Triangle blip icon — drawn once into a canvas and registered as a MapLibre image
+const BLIP_SIZE = 14
+const BLIP_ICON_ID = 'blip-triangle'
 
-  // ── Map initialisation ──────────────────────────────────────
+function createBlipIcon(map) {
+  const size = BLIP_SIZE * 2  // hi-dpi
+  const canvas = document.createElement('canvas')
+  canvas.width = size
+  canvas.height = size
+  const ctx = canvas.getContext('2d')
+
+  // Upward-pointing filled triangle centred in the canvas
+  const m = size / 2
+  ctx.clearRect(0, 0, size, size)
+  ctx.beginPath()
+  ctx.moveTo(m, 2)
+  ctx.lineTo(size - 2, size - 2)
+  ctx.lineTo(2, size - 2)
+  ctx.closePath()
+  ctx.fillStyle = '#ffffff'  // tinted at render time via MapLibre icon-color
+  ctx.fill()
+
+  const imageData = ctx.getImageData(0, 0, size, size)
+  map.addImage(BLIP_ICON_ID, { width: size, height: size, data: imageData.data }, { sdf: true })
+}
+
+// ── Tag offset: how far upper-right to push the data tag (pixels) ─
+const TAG_OFFSET = [14, -22]
+
+export default function RadarDisplay() {
+  const mapContainer    = useRef(null)
+  const mapRef          = useRef(null)
+  const prevAircraftRef = useRef([])
+
+  const selectedRegion   = useRadarStore((s) => s.selectedRegion)
+  const aircraft         = useRadarStore((s) => s.aircraft)
+  const selectedAircraft = useRadarStore((s) => s.selectedAircraft)
+  const positionHistory  = useRadarStore((s) => s.positionHistory)
+  const selectAircraft   = useRadarStore((s) => s.selectAircraft)
+  const clearSelection   = useRadarStore((s) => s.clearSelection)
+
+  // ── Map init ────────────────────────────────────────────────
   useEffect(() => {
-    if (!mapContainer.current) return
-    if (mapRef.current) return // already initialised
+    if (!mapContainer.current || mapRef.current) return
 
     const map = new maplibregl.Map({
       container: mapContainer.current,
@@ -45,44 +90,78 @@ export default function RadarDisplay() {
       center: [-100, 40],
       zoom: 4,
       attributionControl: false,
-      // Disable default interactions that feel wrong on a radar
       pitchWithRotate: false,
     })
 
     map.on('load', () => {
+      createBlipIcon(map)
       addStaticLayers(map)
+      addAircraftLayers(map)
+    })
+
+    // Click on blip → select
+    map.on('click', LAYER.BLIP, (e) => {
+      const props = e.features?.[0]?.properties
+      if (!props) return
+      e.preventDefault()
+      // Rebuild aircraft object from stored properties
+      const ac = {
+        icao24:       props.icao24,
+        callsign:     props.callsign,
+        originCountry:props.originCountry,
+        lon:          props.lon,
+        lat:          props.lat,
+        baroAltitude: props.baroAltitude,
+        velocity:     props.velocity,
+        heading:      props.heading,
+        verticalRate: props.verticalRate,
+        squawk:       props.squawk,
+        onGround:     props.onGround,
+      }
+      selectAircraft(ac)
+    })
+
+    // Hover cursor
+    map.on('mouseenter', LAYER.BLIP, () => { map.getCanvas().style.cursor = 'crosshair' })
+    map.on('mouseleave', LAYER.BLIP, () => { map.getCanvas().style.cursor = '' })
+
+    // Click on empty radar → deselect
+    map.on('click', (e) => {
+      const features = map.queryRenderedFeatures(e.point, { layers: [LAYER.BLIP] })
+      if (!features.length) clearSelection()
     })
 
     mapRef.current = map
+    return () => { map.remove(); mapRef.current = null }
+  }, [selectAircraft, clearSelection])
 
-    return () => {
-      map.remove()
-      mapRef.current = null
-    }
-  }, [])
-
-  // ── Re-centre + load boundary when region changes ──────────
+  // ── Region change → fly + reload boundary / rings ──────────
   useEffect(() => {
     const map = mapRef.current
     if (!map || !selectedRegion) return
 
-    const flyTo = () => {
-      map.flyTo({
-        center: selectedRegion.center,
-        zoom: selectedRegion.defaultZoom,
-        duration: 800,
-        essential: true,
-      })
+    const go = () => {
+      map.flyTo({ center: selectedRegion.center, zoom: selectedRegion.defaultZoom, duration: 800, essential: true })
       loadCenterBoundary(map, selectedRegion)
       loadRangeAndAzimuth(map, selectedRegion)
     }
-
-    if (map.isStyleLoaded()) {
-      flyTo()
-    } else {
-      map.once('load', flyTo)
-    }
+    map.isStyleLoaded() ? go() : map.once('load', go)
   }, [selectedRegion])
+
+  // ── Aircraft data update → refresh all aircraft layers ─────
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !map.isStyleLoaded()) return
+    updateAircraftLayers(map, aircraft, selectedAircraft, positionHistory)
+    prevAircraftRef.current = aircraft
+  }, [aircraft, selectedAircraft, positionHistory])
+
+  // ── Selected aircraft change → update highlight only ───────
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !map.isStyleLoaded()) return
+    updateAircraftLayers(map, prevAircraftRef.current, selectedAircraft, positionHistory)
+  }, [selectedAircraft, positionHistory])
 
   return (
     <div className={styles.wrapper}>
@@ -92,117 +171,217 @@ export default function RadarDisplay() {
   )
 }
 
-// ── Static geography layers (added once on map load) ─────────
+// ── Static geography layers ───────────────────────────────────
 
 function addStaticLayers(map) {
-  // Natural Earth countries
-  map.addSource(SOURCE.GEO_COUNTRIES, {
-    type: 'geojson',
-    data: neCountries,
-  })
-  map.addLayer({
-    id: LAYER.GEO_COUNTRIES,
-    type: 'line',
-    source: SOURCE.GEO_COUNTRIES,
-    paint: {
-      'line-color': '#1a5c1a',   // --geo-outline
-      'line-width': 0.8,
-      'line-opacity': 0.7,
-    },
-  })
-
-  // Natural Earth states / provinces
-  map.addSource(SOURCE.GEO_STATES, {
-    type: 'geojson',
-    data: neStates,
-  })
-  map.addLayer({
-    id: LAYER.GEO_STATES,
-    type: 'line',
-    source: SOURCE.GEO_STATES,
-    paint: {
-      'line-color': '#1a5c1a',   // --geo-outline
-      'line-width': 0.4,
-      'line-opacity': 0.5,
-    },
-  })
-
-  // Placeholders for dynamic layers — sources added empty so layers
-  // can be safely updated on region change without re-adding
   const emptyFC = { type: 'FeatureCollection', features: [] }
 
+  map.addSource(SOURCE.GEO_COUNTRIES, { type: 'geojson', data: neCountries })
+  map.addLayer({ id: LAYER.GEO_COUNTRIES, type: 'line', source: SOURCE.GEO_COUNTRIES,
+    paint: { 'line-color': '#1a5c1a', 'line-width': 0.8, 'line-opacity': 0.7 } })
+
+  map.addSource(SOURCE.GEO_STATES, { type: 'geojson', data: neStates })
+  map.addLayer({ id: LAYER.GEO_STATES, type: 'line', source: SOURCE.GEO_STATES,
+    paint: { 'line-color': '#1a5c1a', 'line-width': 0.4, 'line-opacity': 0.5 } })
+
   map.addSource(SOURCE.CENTER_BOUNDARY, { type: 'geojson', data: emptyFC })
-  map.addLayer({
-    id: LAYER.CENTER_FILL,
-    type: 'fill',
-    source: SOURCE.CENTER_BOUNDARY,
-    paint: {
-      'fill-color': '#0d2e0d',   // --radar-grid
-      'fill-opacity': 0.15,
-    },
-  })
-  map.addLayer({
-    id: LAYER.CENTER_BORDER,
-    type: 'line',
-    source: SOURCE.CENTER_BOUNDARY,
-    paint: {
-      'line-color': '#1a5c1a',   // --geo-outline
-      'line-width': 1.5,
-      'line-opacity': 0.9,
-    },
-  })
+  map.addLayer({ id: LAYER.CENTER_FILL, type: 'fill', source: SOURCE.CENTER_BOUNDARY,
+    paint: { 'fill-color': '#0d2e0d', 'fill-opacity': 0.15 } })
+  map.addLayer({ id: LAYER.CENTER_BORDER, type: 'line', source: SOURCE.CENTER_BOUNDARY,
+    paint: { 'line-color': '#1a5c1a', 'line-width': 1.5, 'line-opacity': 0.9 } })
 
   map.addSource(SOURCE.RANGE_RINGS, { type: 'geojson', data: emptyFC })
+  map.addLayer({ id: LAYER.RANGE_RINGS, type: 'line', source: SOURCE.RANGE_RINGS,
+    paint: { 'line-color': '#0d2e0d', 'line-width': 0.6, 'line-opacity': 0.4 } })
+
+  map.addSource(SOURCE.AZIMUTH_LINES, { type: 'geojson', data: emptyFC })
+  map.addLayer({ id: LAYER.AZIMUTH_LINES, type: 'line', source: SOURCE.AZIMUTH_LINES,
+    paint: { 'line-color': '#0d2e0d', 'line-width': 0.4, 'line-opacity': 0.3 } })
+}
+
+// ── Aircraft layers (added once, data updated on every poll) ──
+
+function addAircraftLayers(map) {
+  const emptyFC = { type: 'FeatureCollection', features: [] }
+
+  // Trail dots
+  map.addSource(SOURCE.TRAIL, { type: 'geojson', data: emptyFC })
   map.addLayer({
-    id: LAYER.RANGE_RINGS,
-    type: 'line',
-    source: SOURCE.RANGE_RINGS,
+    id: LAYER.TRAIL, type: 'circle', source: SOURCE.TRAIL,
     paint: {
-      'line-color': '#0d2e0d',   // --radar-grid
-      'line-width': 0.6,
-      'line-opacity': 0.4,
+      'circle-color': '#004d14',
+      'circle-radius': 2,
+      'circle-opacity': ['get', 'opacity'],
     },
   })
 
-  map.addSource(SOURCE.AZIMUTH_LINES, { type: 'geojson', data: emptyFC })
+  // Tag leader lines
+  map.addSource(SOURCE.TAG_LEADER, { type: 'geojson', data: emptyFC })
   map.addLayer({
-    id: LAYER.AZIMUTH_LINES,
-    type: 'line',
-    source: SOURCE.AZIMUTH_LINES,
+    id: LAYER.TAG_LEADER, type: 'line', source: SOURCE.TAG_LEADER,
+    layout: { 'line-cap': 'round' },
+    paint: { 'line-color': '#00802b', 'line-width': 0.8, 'line-opacity': 0.7 },
+  })
+
+  // Aircraft blips — main source holds all aircraft as GeoJSON points
+  map.addSource(SOURCE.AIRCRAFT, { type: 'geojson', data: emptyFC })
+
+  // Standard blips
+  map.addLayer({
+    id: LAYER.BLIP, type: 'symbol', source: SOURCE.AIRCRAFT,
+    filter: ['!', ['get', 'isSelected']],
+    layout: {
+      'icon-image': BLIP_ICON_ID,
+      'icon-size': ['interpolate', ['linear'], ['zoom'], 5, 0.45, 10, 0.65],
+      'icon-rotate': ['get', 'heading'],
+      'icon-rotation-alignment': 'map',
+      'icon-allow-overlap': true,
+      'icon-ignore-placement': true,
+    },
     paint: {
-      'line-color': '#0d2e0d',   // --radar-grid
-      'line-width': 0.4,
-      'line-opacity': 0.3,
+      'icon-color': ['case', ['get', 'isEmergency'], '#ff4444', '#00ff41'],
+      'icon-opacity': 1,
+    },
+  })
+
+  // Selected blip (white)
+  map.addLayer({
+    id: LAYER.BLIP_SELECTED, type: 'symbol', source: SOURCE.AIRCRAFT,
+    filter: ['==', ['get', 'isSelected'], true],
+    layout: {
+      'icon-image': BLIP_ICON_ID,
+      'icon-size': ['interpolate', ['linear'], ['zoom'], 5, 0.55, 10, 0.75],
+      'icon-rotate': ['get', 'heading'],
+      'icon-rotation-alignment': 'map',
+      'icon-allow-overlap': true,
+      'icon-ignore-placement': true,
+    },
+    paint: { 'icon-color': '#ffffff', 'icon-opacity': 1 },
+  })
+
+  // Selection ring (yellow circle behind selected blip)
+  map.addLayer({
+    id: LAYER.SELECT_RING, type: 'circle', source: SOURCE.AIRCRAFT,
+    filter: ['==', ['get', 'isSelected'], true],
+    paint: {
+      'circle-color': 'transparent',
+      'circle-stroke-color': '#ffff00',
+      'circle-stroke-width': 1.5,
+      'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, 8, 10, 14],
+      'circle-opacity': 0,
+      'circle-stroke-opacity': 0.85,
+    },
+  }, LAYER.BLIP_SELECTED)
+
+  // Data tags — text symbol layer, hidden below zoom 6
+  map.addLayer({
+    id: LAYER.TAG_TEXT, type: 'symbol', source: SOURCE.AIRCRAFT,
+    minzoom: 6,
+    layout: {
+      'text-field': ['get', 'tagText'],
+      'text-font': ['Open Sans Regular'],   // MapLibre fallback font
+      'text-size': 10,
+      'text-offset': [TAG_OFFSET[0] / 8, TAG_OFFSET[1] / 8],  // em units
+      'text-anchor': 'left',
+      'text-allow-overlap': false,
+      'text-ignore-placement': false,
+    },
+    paint: {
+      'text-color': ['case', ['get', 'isEmergency'], '#ff4444', '#00e639'],
+      'text-halo-color': '#060e06',
+      'text-halo-width': 1,
     },
   })
 }
 
-// ── Dynamic: load ARTCC boundary for selected region ─────────
+// ── Update aircraft source data on every poll ─────────────────
+
+function buildTagText(ac) {
+  const callsign = ac.callsign ?? ac.icao24
+  const alt      = formatAltitude(ac.baroAltitude) ?? '———'
+  const spd      = ac.velocity != null ? `${msToKnots(ac.velocity)}KT` : '——KT'
+  const hdg      = ac.heading  != null ? `${Math.round(ac.heading)}°` : '—°'
+  return `${callsign}\n${alt}  ${spd}\n${hdg}`
+}
+
+function updateAircraftLayers(map, aircraft, selectedAircraft, positionHistory) {
+  const selectedId = selectedAircraft?.icao24 ?? null
+
+  // ── Main aircraft GeoJSON source ─────────────────────────
+  const features = aircraft.map((ac) => ({
+    type: 'Feature',
+    geometry: { type: 'Point', coordinates: [ac.lon, ac.lat] },
+    properties: {
+      icao24:        ac.icao24,
+      callsign:      ac.callsign ?? ac.icao24,
+      originCountry: ac.originCountry,
+      lon:           ac.lon,
+      lat:           ac.lat,
+      baroAltitude:  ac.baroAltitude,
+      velocity:      ac.velocity,
+      heading:       ac.heading ?? 0,
+      verticalRate:  ac.verticalRate,
+      squawk:        ac.squawk,
+      onGround:      ac.onGround,
+      isEmergency:   isEmergency(ac.squawk),
+      isSelected:    ac.icao24 === selectedId,
+      tagText:       buildTagText(ac),
+    },
+  }))
+
+  map.getSource(SOURCE.AIRCRAFT)?.setData({ type: 'FeatureCollection', features })
+
+  // ── Trail dots ────────────────────────────────────────────
+  const trailFeatures = []
+  for (const ac of aircraft) {
+    const history = positionHistory[ac.icao24] ?? []
+    // Skip the most recent position (it's the blip itself)
+    const trail = history.slice(0, -1)
+    trail.forEach((pos, i) => {
+      // Older entries = more transparent
+      const opacity = 0.6 - (trail.length - 1 - i) * 0.15
+      trailFeatures.push({
+        type: 'Feature',
+        geometry: { type: 'Point', coordinates: [pos.lon, pos.lat] },
+        properties: { opacity: Math.max(opacity, 0.05) },
+      })
+    })
+  }
+  map.getSource(SOURCE.TRAIL)?.setData({ type: 'FeatureCollection', features: trailFeatures })
+
+  // ── Tag leader lines ──────────────────────────────────────
+  const leaderFeatures = aircraft.map((ac) => {
+    // Leader line from blip to where the tag sits (fixed pixel offset projected back to lng/lat)
+    // We approximate using a short bearing/distance offset
+    const destPx = [ac.lon + 0.12, ac.lat + 0.06]
+    return {
+      type: 'Feature',
+      geometry: { type: 'LineString', coordinates: [[ac.lon, ac.lat], destPx] },
+      properties: {},
+    }
+  })
+  map.getSource(SOURCE.TAG_LEADER)?.setData({ type: 'FeatureCollection', features: leaderFeatures })
+}
+
+// ── ARTCC boundary ────────────────────────────────────────────
 
 async function loadCenterBoundary(map, region) {
   let data = { type: 'FeatureCollection', features: [] }
   try {
     const mod = await import(`../../data/geojson/centers/${region.id}.json`)
     data = mod.default ?? mod
-  } catch {
-    // GeoJSON not yet available for this center — boundary skipped
-  }
+  } catch { /* no boundary file for this center yet */ }
   map.getSource(SOURCE.CENTER_BOUNDARY)?.setData(data)
 }
 
-// ── Dynamic: range rings + azimuth lines ─────────────────────
+// ── Range rings + azimuth lines ───────────────────────────────
 
 function loadRangeAndAzimuth(map, region) {
   const rings = rangeRings(region.center, [50, 100, 150])
-  // Convert filled circle polygons to outline rings (line layer)
   const ringLines = {
     type: 'FeatureCollection',
-    features: rings.features.map((f) =>
-      turf.polygonToLine(f)
-    ),
+    features: rings.features.map((f) => turf.polygonToLine(f)),
   }
   map.getSource(SOURCE.RANGE_RINGS)?.setData(ringLines)
-
-  const azimuths = azimuthLines(region.center, 160)
-  map.getSource(SOURCE.AZIMUTH_LINES)?.setData(azimuths)
+  map.getSource(SOURCE.AZIMUTH_LINES)?.setData(azimuthLines(region.center, 160))
 }
