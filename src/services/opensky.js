@@ -40,8 +40,10 @@ function normalizeAc(ac) {
 export async function fetchAircraft(bounds, { includeGround = false } = {}) {
   const { lamin, lamax, lomin, lomax } = bounds
 
-  // adsb.lol bounding box: /v2/box/{lat_min}/{lat_max}/{lon_min}/{lon_max}
-  const url = `${BASE_URL}/v2/box/${lamin}/${lamax}/${lomin}/${lomax}`
+  // adsb.lol point radius: /v2/lat/{lat}/lon/{lon}/dist/{nm}
+  const centerLat = ((lamin + lamax) / 2).toFixed(4)
+  const centerLon = ((lomin + lomax) / 2).toFixed(4)
+  const url = `${BASE_URL}/v2/lat/${centerLat}/lon/${centerLon}/dist/250`
 
   const res = await fetch(url, {
     signal: AbortSignal.timeout(10_000),
