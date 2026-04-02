@@ -1,12 +1,12 @@
 /**
- * Aircraft data service — powered by adsb.fi (open ADS-B, no auth, CORS-enabled).
- * Docs: https://api.adsb.fi/
+ * Aircraft data service — powered by adsb.lol (open ADS-B, no auth, CORS-enabled).
+ * Docs: https://api.adsb.lol/
  *
  * Returns the same Aircraft object shape used throughout the app so no other
  * files need to change.
  */
 
-const BASE_URL = 'https://opendata.adsb.fi/api/v2'
+const BASE_URL = 'https://api.adsb.lol'
 
 /**
  * Normalise a raw adsb.fi aircraft object into the app's Aircraft shape.
@@ -40,19 +40,15 @@ function normalizeAc(ac) {
 export async function fetchAircraft(bounds, { includeGround = false } = {}) {
   const { lamin, lamax, lomin, lomax } = bounds
 
-  // adsb.fi bounding box: lo1=west, la1=south, lo2=east, la2=north
-  const url = new URL(`${BASE_URL}/bounds`)
-  url.searchParams.set('lo1', lomin)
-  url.searchParams.set('la1', lamin)
-  url.searchParams.set('lo2', lomax)
-  url.searchParams.set('la2', lamax)
+  // adsb.lol bounding box: /v2/box/{lat_min}/{lat_max}/{lon_min}/{lon_max}
+  const url = `${BASE_URL}/v2/box/${lamin}/${lamax}/${lomin}/${lomax}`
 
-  const res = await fetch(url.toString(), {
+  const res = await fetch(url, {
     signal: AbortSignal.timeout(10_000),
   })
 
   if (!res.ok) {
-    const err = new Error(`adsb.fi ${res.status}`)
+    const err = new Error(`adsb.lol ${res.status}`)
     err.status = res.status
     throw err
   }
