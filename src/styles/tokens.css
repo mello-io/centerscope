@@ -1,0 +1,52 @@
+/* =============================================================
+   CenterScope — Design Tokens
+   Source of truth: DESIGN.md §2
+   ============================================================= */
+
+:root {
+  /* ── Radar Background & Grid ─────────────────────────────── */
+  --radar-bg:      #060e06;   /* main display area — near-black green */
+  --radar-grid:    #0d2e0d;   /* concentric rings, azimuth lines */
+
+  /* ── Geographic & Boundary ───────────────────────────────── */
+  --geo-outline:   #1a5c1a;   /* Center region outline on radar */
+
+  /* ── Aircraft Blips ──────────────────────────────────────── */
+  --blip-center:   #00ff41;   /* primary phosphor green — Center aircraft */
+  --blip-selected: #ffffff;   /* white highlight on clicked aircraft */
+
+  /* ── Data Tags ───────────────────────────────────────────── */
+  --tag-text:      #00e639;   /* callsign, alt, speed annotation */
+  --tag-line:      #00802b;   /* leader line from blip to data tag */
+
+  /* ── Selection ───────────────────────────────────────────── */
+  --select-ring:   #ffff00;   /* pulsing ring around selected blip */
+
+  /* ── Aircraft Trail ──────────────────────────────────────── */
+  --trail:         #004d14;   /* fading position history dots */
+
+  /* ── TRACON / Approach Zone ──────────────────────────────── */
+  --tracon-border: #b0d4f1;   /* light steel-blue ring around Approach zone */
+  --tracon-fill:   #b0d4f108; /* very faint tint inside Approach zone */
+  --tracon-label:  #8ab8d4;   /* muted blue — approach zone identifier text */
+
+  /* ── UI Shell ────────────────────────────────────────────── */
+  --shell-bg:      #0a0f0a;   /* page background surrounding the radar */
+  --panel-bg:      #0d1a0d;   /* flight detail panel, sidebar */
+  --panel-border:  #1a3d1a;   /* subtle dividers */
+
+  /* ── UI Text ─────────────────────────────────────────────── */
+  --ui-text:       #a0c4a0;   /* labels, panel data */
+  --ui-text-muted: #4d7a4d;   /* secondary labels, timestamps */
+  --ui-accent:     #00ff41;   /* active state, selected highlights */
+
+  /* ── Alert / Emergency ───────────────────────────────────── */
+  --alert:         #ff4444;   /* emergency squawk (7500/7600/7700) */
+
+  /* ── Typography ──────────────────────────────────────────── */
+  --font-mono:     'JetBrains Mono', monospace;
+  --font-ui:       'Space Grotesk', sans-serif;
+
+  /* ── Transitions ─────────────────────────────────────────── */
+  --panel-transition: transform 0.25s ease;
+}

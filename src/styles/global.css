@@ -1,0 +1,73 @@
+/* =============================================================
+   CenterScope — Global Styles
+   ============================================================= */
+
+@import './tokens.css';
+
+/* ── Reset ─────────────────────────────────────────────────── */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+/* ── Base ──────────────────────────────────────────────────── */
+html, body, #root {
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+}
+
+body {
+  background-color: var(--shell-bg);
+  color: var(--ui-text);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ── Scanline texture overlay ──────────────────────────────── */
+/* Applied to the radar canvas wrapper, not the entire body */
+.scanlines {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent,
+    transparent 1px,
+    rgba(0, 0, 0, 0.03) 1px,
+    rgba(0, 0, 0, 0.03) 2px
+  );
+  z-index: 10;
+}
+
+/* ── Utility ───────────────────────────────────────────────── */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ── Emergency flash animation ─────────────────────────────── */
+@keyframes emergency-flash {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0; }
+}
+
+.emergency-flash {
+  animation: emergency-flash 1s step-end infinite;
+}
+
+/* ── Selection ring pulse ──────────────────────────────────── */
+@keyframes select-pulse {
+  0%   { transform: scale(1);   opacity: 1; }
+  100% { transform: scale(1.6); opacity: 0; }
+}

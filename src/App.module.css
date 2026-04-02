@@ -1,0 +1,15 @@
+.shell {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  background-color: var(--shell-bg);
+  overflow: hidden;
+}
+
+.radarWrapper {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  background-color: var(--radar-bg);
+}
