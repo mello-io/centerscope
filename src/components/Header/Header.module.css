@@ -85,6 +85,20 @@
   background: var(--ui-text-muted);
 }
 
+.dot.notraffic {
+  background: var(--ui-text-muted);
+}
+
+.dot.ratelimit {
+  background: #e6a817;
+  animation: pulse-sync 0.6s ease-in-out infinite alternate;
+}
+
+.dot.error {
+  background: var(--alert);
+  box-shadow: 0 0 5px var(--alert);
+}
+
 .dot.loading {
   animation: pulse-sync 0.6s ease-in-out infinite alternate;
 }

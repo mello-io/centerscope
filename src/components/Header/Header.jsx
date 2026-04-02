@@ -4,10 +4,13 @@ import RegionSelector from '../RegionSelector/RegionSelector'
 import CallsignSearch from '../CallsignSearch/CallsignSearch'
 import styles from './Header.module.css'
 
-const STALE_THRESHOLD_MS = 30_000
+function utcString() {
+  const now = new Date().toISOString()
+  return now.substring(0, 10) + ' ' + now.substring(11, 19) + 'Z'
+}
 
 function useClock() {
-  const [time, setTime] = useState(() => utcString())
+  const [time, setTime] = useState(utcString)
   useEffect(() => {
     const id = setInterval(() => setTime(utcString()), 1000)
     return () => clearInterval(id)
@@ -15,51 +18,56 @@ function useClock() {
   return time
 }
 
-function utcString() {
-  return new Date().toISOString().replace('T', ' ').substring(0, 8) +
-    new Date().toISOString().substring(11, 19) + 'Z'
+const STATUS_CONFIG = {
+  idle:          { dot: 'idle',         label: '—' },
+  live:          { dot: 'live',         label: 'LIVE' },
+  'no-traffic':  { dot: 'notraffic',    label: 'NO TFC' },
+  'rate-limited':{ dot: 'ratelimit',    label: 'RATE LTD' },
+  error:         { dot: 'error',        label: 'ERR' },
+  stale:         { dot: 'stale',        label: 'STALE' },
 }
+
+const STALE_THRESHOLD_MS = 30_000
 
 export default function Header({ mapRef }) {
   const selectedRegion = useRadarStore((s) => s.selectedRegion)
   const lastUpdated    = useRadarStore((s) => s.lastUpdated)
   const isLoading      = useRadarStore((s) => s.isLoading)
+  const dataStatus     = useRadarStore((s) => s.dataStatus)
   const clock          = useClock()
 
   const regionLabel = selectedRegion
     ? `${selectedRegion.icaoCode} — ${selectedRegion.name.toUpperCase()}`
     : null
 
+  // Stale overrides live if last update is >30s ago
   const isStale = lastUpdated != null && (Date.now() - lastUpdated) > STALE_THRESHOLD_MS
-  const liveStatus = !lastUpdated ? 'idle' : isStale ? 'stale' : 'live'
+  const effectiveStatus = isStale && dataStatus === 'live' ? 'stale' : dataStatus
+
+  const { dot, label } = STATUS_CONFIG[effectiveStatus] ?? STATUS_CONFIG.idle
+  const displayLabel   = isLoading ? 'SYNC' : label
 
   return (
     <header className={styles.header}>
-      {/* Left — wordmark */}
       <span className={styles.wordmark}>CENTERSCOPE</span>
 
-      {/* Center — active region */}
       <span className={styles.regionLabel} aria-label="Active region">
         {regionLabel ?? ''}
       </span>
 
-      {/* Right — controls */}
       <div className={styles.right}>
-        <LiveIndicator status={liveStatus} loading={isLoading} />
+        <div className={styles.liveWrap} aria-label={`Data status: ${displayLabel}`}>
+          <span
+            className={`${styles.dot} ${styles[dot]} ${isLoading ? styles.loading : ''}`}
+            aria-hidden="true"
+          />
+          <span className={styles.liveLabel}>{displayLabel}</span>
+        </div>
+
         <span className={styles.clock} aria-label="UTC time">{clock}</span>
         <CallsignSearch mapRef={mapRef} />
         <RegionSelector />
       </div>
     </header>
-  )
-}
-
-function LiveIndicator({ status, loading }) {
-  const label = loading ? 'SYNC' : status === 'live' ? 'LIVE' : status === 'stale' ? 'STALE' : '—'
-  return (
-    <div className={styles.liveWrap} aria-label={`Data status: ${label}`}>
-      <span className={`${styles.dot} ${styles[status]} ${loading ? styles.loading : ''}`} aria-hidden="true" />
-      <span className={styles.liveLabel}>{label}</span>
-    </div>
   )
 }

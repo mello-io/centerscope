@@ -1,7 +1,9 @@
-import { useRef, useState, useCallback } from 'react'
+import { useRef, useState, useCallback, useEffect } from 'react'
 import useRadarStore from '../../store/radarStore'
 import REGIONS from '../../data/regions'
 import styles from './RegionSelector.module.css'
+
+const DEBOUNCE_MS = 400
 
 // Group regions by their `group` field, preserving order
 const GROUPS = REGIONS.reduce((acc, r) => {
@@ -15,18 +17,24 @@ export default function RegionSelector() {
   const setRegion      = useRadarStore((s) => s.setRegion)
 
   const [open, setOpen] = useState(false)
-  const triggerRef = useRef(null)
-  const listRef    = useRef(null)
+  const triggerRef  = useRef(null)
+  const listRef     = useRef(null)
+  const debounceRef = useRef(null)
 
   const label = selectedRegion
     ? `${selectedRegion.icaoCode} — ${selectedRegion.name.toUpperCase()}`
     : 'SELECT REGION'
 
   const select = useCallback((region) => {
-    setRegion(region)
+    // Debounce rapid selections (e.g. keyboard scrolling through list)
+    clearTimeout(debounceRef.current)
+    debounceRef.current = setTimeout(() => setRegion(region), DEBOUNCE_MS)
     setOpen(false)
     triggerRef.current?.focus()
   }, [setRegion])
+
+  // Cleanup debounce on unmount
+  useEffect(() => () => clearTimeout(debounceRef.current), [])
 
   const toggle = () => setOpen((v) => !v)
 

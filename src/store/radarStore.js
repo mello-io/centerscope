@@ -10,24 +10,29 @@ const useRadarStore = create((set, get) => ({
   alertAircraft:    [],
   positionHistory:  {},
 
+  // ── Data status ────────────────────────────────────────────
+  // 'idle' | 'live' | 'stale' | 'rate-limited' | 'no-traffic' | 'error'
+  dataStatus: 'idle',
+
   // ── UI controls ────────────────────────────────────────────
   showRangeRings:   true,
-  showGround:       false,          // ground traffic toggle
-  altitudeFilter:   'ALL',          // 'ALL' | 'LOW' | 'HIGH'
+  showGround:       false,
+  altitudeFilter:   'ALL',    // 'ALL' | 'LOW' | 'HIGH'
   searchQuery:      '',
-  searchError:      false,          // true = last search had no match
+  searchError:      false,
 
   // ── Actions ────────────────────────────────────────────────
   setRegion: (region) =>
     set({
-      selectedRegion:  region,
-      aircraft:        [],
-      selectedAircraft:null,
-      alertAircraft:   [],
-      positionHistory: {},
-      lastUpdated:     null,
-      searchQuery:     '',
-      searchError:     false,
+      selectedRegion:   region,
+      aircraft:         [],
+      selectedAircraft: null,
+      alertAircraft:    [],
+      positionHistory:  {},
+      lastUpdated:      null,
+      dataStatus:       'idle',
+      searchQuery:      '',
+      searchError:      false,
     }),
 
   setAircraft: (aircraftList) =>
@@ -46,33 +51,41 @@ const useRadarStore = create((set, get) => ({
         ].slice(-5)
       }
 
-      // Keep selectedAircraft in sync with latest data
       const selected = state.selectedAircraft
       const updatedSelected = selected
         ? (aircraftList.find((a) => a.icao24 === selected.icao24) ?? selected)
         : null
 
-      return { aircraft: aircraftList, alertAircraft, positionHistory, selectedAircraft: updatedSelected }
+      const dataStatus = aircraftList.length === 0 ? 'no-traffic' : 'live'
+
+      return {
+        aircraft: aircraftList,
+        alertAircraft,
+        positionHistory,
+        selectedAircraft: updatedSelected,
+        dataStatus,
+      }
     }),
 
-  selectAircraft:  (aircraft) => set({ selectedAircraft: aircraft }),
-  clearSelection:  ()         => set({ selectedAircraft: null }),
-  setLoading:      (v)        => set({ isLoading: v }),
-  setLastUpdated:  (ts)       => set({ lastUpdated: ts }),
+  selectAircraft:   (aircraft) => set({ selectedAircraft: aircraft }),
+  clearSelection:   ()         => set({ selectedAircraft: null }),
+  setLoading:       (v)        => set({ isLoading: v }),
+  setLastUpdated:   (ts)       => set({ lastUpdated: ts }),
+  setDataStatus:    (s)        => set({ dataStatus: s }),
 
   // UI control actions
-  toggleRangeRings: ()  => set((s) => ({ showRangeRings: !s.showRangeRings })),
-  toggleGround:     ()  => set((s) => ({ showGround: !s.showGround })),
-  setAltitudeFilter:(v) => set({ altitudeFilter: v }),
-  setSearchQuery:   (q) => set({ searchQuery: q, searchError: false }),
-  setSearchError:   (v) => set({ searchError: v }),
+  toggleRangeRings:  ()  => set((s) => ({ showRangeRings: !s.showRangeRings })),
+  toggleGround:      ()  => set((s) => ({ showGround: !s.showGround })),
+  setAltitudeFilter: (v) => set({ altitudeFilter: v }),
+  setSearchQuery:    (q) => set({ searchQuery: q, searchError: false }),
+  setSearchError:    (v) => set({ searchError: v }),
 
   // Derived: aircraft list after client-side filters
   filteredAircraft: () => {
     const { aircraft, altitudeFilter, showGround } = get()
     return aircraft.filter((a) => {
       if (!showGround && a.onGround) return false
-      if (altitudeFilter === 'LOW'  && a.baroAltitude != null && a.baroAltitude > 5486) return false  // >FL180
+      if (altitudeFilter === 'LOW'  && a.baroAltitude != null && a.baroAltitude > 5486) return false
       if (altitudeFilter === 'HIGH' && (a.baroAltitude == null || a.baroAltitude <= 5486)) return false
       return true
     })
