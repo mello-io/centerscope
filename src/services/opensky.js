@@ -2,11 +2,12 @@
  * OpenSky Network REST API service.
  * Docs: https://opensky-network.org/apidoc/
  *
- * Anonymous access: ~10s rate limit.
- * Authenticated: higher limits — set VITE_OPENSKY_USER + VITE_OPENSKY_PASS in .env
+ * Auth: OAuth2 client credentials — set VITE_OPENSKY_CLIENT_ID + VITE_OPENSKY_CLIENT_SECRET in .env
+ * Falls back to anonymous (no auth header) if credentials are absent.
  */
 
-const BASE_URL = 'https://opensky-network.org/api'
+const BASE_URL   = 'https://opensky-network.org/api'
+const TOKEN_URL  = 'https://auth.opensky-network.org/auth/realms/opensky-network/protocol/openid-connect/token'
 
 // OpenSky states array indices
 const IDX = {
@@ -29,16 +30,46 @@ const IDX = {
   POSITION_SOURCE: 16,
 }
 
-/**
- * Build Basic Auth header from env vars, or return empty object for anonymous.
- */
-function authHeaders() {
-  const user = import.meta.env.VITE_OPENSKY_USER
-  const pass = import.meta.env.VITE_OPENSKY_PASS
-  if (!user || !pass) return {}
-  return {
-    Authorization: 'Basic ' + btoa(`${user}:${pass}`),
+// ── OAuth2 token cache ────────────────────────────────────────
+let _cachedToken   = null
+let _tokenExpiresAt = 0   // epoch ms
+
+async function getBearerToken() {
+  const clientId     = import.meta.env.VITE_OPENSKY_CLIENT_ID
+  const clientSecret = import.meta.env.VITE_OPENSKY_CLIENT_SECRET
+  if (!clientId || !clientSecret) return null
+
+  // Return cached token if still valid (with 30s buffer)
+  if (_cachedToken && Date.now() < _tokenExpiresAt - 30_000) return _cachedToken
+
+  const body = new URLSearchParams({
+    grant_type:    'client_credentials',
+    client_id:     clientId,
+    client_secret: clientSecret,
+  })
+
+  const res = await fetch(TOKEN_URL, {
+    method:  'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body,
+    signal: AbortSignal.timeout(8_000),
+  })
+
+  if (!res.ok) {
+    console.warn('[OpenSky] Token fetch failed:', res.status)
+    return null
   }
+
+  const json = await res.json()
+  _cachedToken    = json.access_token
+  _tokenExpiresAt = Date.now() + (json.expires_in ?? 300) * 1000
+  return _cachedToken
+}
+
+async function authHeaders() {
+  const token = await getBearerToken()
+  if (!token) return {}
+  return { Authorization: `Bearer ${token}` }
 }
 
 /**
@@ -80,7 +111,7 @@ export async function fetchAircraft(bounds, { includeGround = false } = {}) {
   url.searchParams.set('lomax', lomax)
 
   const res = await fetch(url.toString(), {
-    headers: authHeaders(),
+    headers: await authHeaders(),
     signal: AbortSignal.timeout(10_000),
   })
 
