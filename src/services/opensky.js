@@ -42,28 +42,33 @@ async function getBearerToken() {
   // Return cached token if still valid (with 30s buffer)
   if (_cachedToken && Date.now() < _tokenExpiresAt - 30_000) return _cachedToken
 
-  const body = new URLSearchParams({
-    grant_type:    'client_credentials',
-    client_id:     clientId,
-    client_secret: clientSecret,
-  })
+  try {
+    const body = new URLSearchParams({
+      grant_type:    'client_credentials',
+      client_id:     clientId,
+      client_secret: clientSecret,
+    })
 
-  const res = await fetch(TOKEN_URL, {
-    method:  'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body,
-    signal: AbortSignal.timeout(8_000),
-  })
+    const res = await fetch(TOKEN_URL, {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body,
+      signal: AbortSignal.timeout(8_000),
+    })
 
-  if (!res.ok) {
-    console.warn('[OpenSky] Token fetch failed:', res.status)
+    if (!res.ok) {
+      console.warn('[OpenSky] Token fetch failed:', res.status)
+      return null
+    }
+
+    const json = await res.json()
+    _cachedToken    = json.access_token
+    _tokenExpiresAt = Date.now() + (json.expires_in ?? 300) * 1000
+    return _cachedToken
+  } catch (err) {
+    console.warn('[OpenSky] Token fetch error (falling back to anonymous):', err.message)
     return null
   }
-
-  const json = await res.json()
-  _cachedToken    = json.access_token
-  _tokenExpiresAt = Date.now() + (json.expires_in ?? 300) * 1000
-  return _cachedToken
 }
 
 async function authHeaders() {
