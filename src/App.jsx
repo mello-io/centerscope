@@ -1,24 +1,22 @@
+import RadarDisplay from './components/RadarDisplay/RadarDisplay'
+import RegionSelector from './components/RegionSelector/RegionSelector'
 import styles from './App.module.css'
 
 export default function App() {
   return (
     <div className={styles.shell}>
-      {/* Phase 4.3 — Header */}
-      {/* <Header /> */}
+      <header className={styles.header}>
+        <span className={styles.wordmark}>CENTERSCOPE</span>
+        <RegionSelector />
+      </header>
 
       <main className={styles.radarWrapper}>
-        {/* Phase 2.5 — RadarDisplay */}
-        {/* <RadarDisplay /> */}
-
-        {/* Phase 4.1 — SweepLine overlay */}
-        {/* <SweepLine /> */}
-
-        {/* Phase 4.2 — Flight Detail Panel */}
-        {/* <FlightDetailPanel /> */}
+        <RadarDisplay />
+        {/* Phase 4.1 — SweepLine */}
+        {/* Phase 4.2 — FlightDetailPanel */}
       </main>
 
-      {/* Phase 4.4 — Bottom Controls */}
-      {/* <BottomControls /> */}
+      {/* Phase 4.4 — BottomControls */}
     </div>
   )
 }

@@ -1,0 +1,32 @@
+.wrapper {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background-color: var(--radar-bg);
+  overflow: hidden;
+}
+
+.map {
+  position: absolute;
+  inset: 0;
+}
+
+/* Suppress MapLibre default attribution */
+.map :global(.maplibregl-ctrl-attrib) {
+  display: none;
+}
+
+/* Scanline CRT texture */
+.scanlines {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent,
+    transparent 1px,
+    rgba(0, 0, 0, 0.03) 1px,
+    rgba(0, 0, 0, 0.03) 2px
+  );
+  z-index: 10;
+}

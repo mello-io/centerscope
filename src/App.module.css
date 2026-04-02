@@ -7,6 +7,31 @@
   overflow: hidden;
 }
 
+/* ── Header bar ─────────────────────────────────────────────── */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  height: 44px;
+  flex-shrink: 0;
+  background-color: var(--panel-bg);
+  border-bottom: 1px solid var(--panel-border);
+  z-index: 20;
+}
+
+.wordmark {
+  font-family: var(--font-ui);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  color: var(--ui-accent);
+  text-transform: uppercase;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* ── Radar canvas area ──────────────────────────────────────── */
 .radarWrapper {
   position: relative;
   flex: 1;

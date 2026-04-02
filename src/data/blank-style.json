@@ -1,0 +1,14 @@
+{
+  "version": 8,
+  "name": "CenterScope Radar",
+  "sources": {},
+  "layers": [
+    {
+      "id": "background",
+      "type": "background",
+      "paint": {
+        "background-color": "#060e06"
+      }
+    }
+  ]
+}

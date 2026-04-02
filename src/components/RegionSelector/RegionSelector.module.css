@@ -1,0 +1,128 @@
+.container {
+  position: relative;
+  display: inline-block;
+  font-family: var(--font-ui);
+}
+
+/* ── Trigger button ─────────────────────────────────────────── */
+.trigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  border-radius: 3px;
+  color: var(--ui-text);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.15s, color 0.15s;
+  letter-spacing: 0.04em;
+}
+
+.trigger:hover,
+.trigger:focus-visible {
+  border-color: var(--ui-accent);
+  color: var(--ui-accent);
+  outline: none;
+}
+
+.label {
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.arrow {
+  font-size: 9px;
+  color: var(--ui-text-muted);
+  transition: transform 0.15s;
+  line-height: 1;
+}
+
+.arrowOpen {
+  transform: scaleY(-1);
+}
+
+/* ── Dropdown list ──────────────────────────────────────────── */
+.dropdown {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 100;
+  min-width: 240px;
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  border-radius: 3px;
+  list-style: none;
+  padding: 4px 0;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+/* ── Group header ───────────────────────────────────────────── */
+.groupHeader {
+  display: block;
+  padding: 8px 12px 4px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ui-text-muted);
+  border-top: 1px solid var(--panel-border);
+}
+
+.dropdown > li:first-child .groupHeader {
+  border-top: none;
+}
+
+/* ── Option item ────────────────────────────────────────────── */
+.option {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 7px 12px;
+  cursor: pointer;
+  transition: background 0.1s, color 0.1s;
+  outline: none;
+}
+
+.option:hover,
+.option:focus-visible {
+  background: #0f2a0f;
+  color: var(--ui-accent);
+}
+
+.option:focus-visible {
+  outline: 1px solid var(--ui-accent);
+  outline-offset: -1px;
+}
+
+.optionSelected {
+  color: var(--ui-accent);
+}
+
+.optionCode {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  color: inherit;
+  min-width: 40px;
+  letter-spacing: 0.04em;
+}
+
+.optionName {
+  font-size: 12px;
+  color: var(--ui-text-muted);
+  flex: 1;
+}
+
+.option:hover .optionName,
+.option:focus-visible .optionName,
+.optionSelected .optionName {
+  color: inherit;
+}
