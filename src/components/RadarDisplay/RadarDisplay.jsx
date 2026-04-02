@@ -1,4 +1,4 @@
-import { useEffect, useRef, useCallback, forwardRef, useImperativeHandle } from 'react'
+import { useEffect, useRef, useCallback, forwardRef, useImperativeHandle, useMemo } from 'react'
 import maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import * as turf from '@turf/turf'
@@ -82,10 +82,21 @@ const RadarDisplay = forwardRef(function RadarDisplay(_, ref) {
   const prevAircraftRef = useRef([])
 
   const selectedRegion   = useRadarStore((s) => s.selectedRegion)
-  const filteredAircraft = useRadarStore((s) => s.filteredAircraft())
+  const aircraft         = useRadarStore((s) => s.aircraft)
+  const altitudeFilter   = useRadarStore((s) => s.altitudeFilter)
+  const showGround       = useRadarStore((s) => s.showGround)
   const selectedAircraft = useRadarStore((s) => s.selectedAircraft)
   const positionHistory  = useRadarStore((s) => s.positionHistory)
   const showRangeRings   = useRadarStore((s) => s.showRangeRings)
+
+  const filteredAircraft = useMemo(() =>
+    aircraft.filter((a) => {
+      if (!showGround && a.onGround) return false
+      if (altitudeFilter === 'LOW'  && a.baroAltitude != null && a.baroAltitude > 5486) return false
+      if (altitudeFilter === 'HIGH' && (a.baroAltitude == null || a.baroAltitude <= 5486)) return false
+      return true
+    }),
+  [aircraft, altitudeFilter, showGround])
   const selectAircraft   = useRadarStore((s) => s.selectAircraft)
   const clearSelection   = useRadarStore((s) => s.clearSelection)
 
