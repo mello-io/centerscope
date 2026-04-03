@@ -1,13 +1,52 @@
+/* ── Outer wrapper ──────────────────────────────────────────── */
+.wrap {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  background: var(--panel-bg);
+  border-top: 1px solid var(--panel-border);
+  z-index: 20;
+}
+
+/* ── Airspace class sub-row ─────────────────────────────────── */
+.airspaceRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 14px;
+  border-bottom: 1px solid var(--panel-border);
+}
+
+.classBtn {
+  background: none;
+  border: 1px solid var(--panel-border);
+  border-radius: 2px;
+  color: var(--ui-text-muted);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  padding: 2px 7px;
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s;
+}
+
+.classBtn:hover {
+  border-color: var(--ui-text);
+  color: var(--ui-text);
+}
+
+.classActive {
+  border-color: var(--cls-color, var(--ui-accent));
+  color: var(--cls-color, var(--ui-accent));
+}
+
+/* ── Main controls bar ──────────────────────────────────────── */
 .bar {
   display: flex;
   align-items: center;
   gap: 8px;
   padding: 0 14px;
   height: 36px;
-  flex-shrink: 0;
-  background: var(--panel-bg);
-  border-top: 1px solid var(--panel-border);
-  z-index: 20;
 }
 
 /* ── Toggle buttons ─────────────────────────────────────────── */
@@ -48,8 +87,8 @@
   letter-spacing: 0.06em;
   padding: 3px 6px;
   cursor: pointer;
-  appearance: none;
   -webkit-appearance: none;
+  appearance: none;
 }
 
 .select:focus {

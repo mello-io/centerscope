@@ -21,6 +21,10 @@ const useRadarStore = create((set, get) => ({
   searchQuery:      '',
   searchError:      false,
 
+  // ── Airspace filter ────────────────────────────────────────
+  showAirspace:    true,
+  airspaceFilter:  { A: false, B: true, C: true, D: true, MOA: false, RESTRICTED: false, PROHIBITED: false, WARNING: false },
+
   // ── Actions ────────────────────────────────────────────────
   setRegion: (region) =>
     set({
@@ -74,11 +78,15 @@ const useRadarStore = create((set, get) => ({
   setDataStatus:    (s)        => set({ dataStatus: s }),
 
   // UI control actions
-  toggleRangeRings:  ()  => set((s) => ({ showRangeRings: !s.showRangeRings })),
-  toggleGround:      ()  => set((s) => ({ showGround: !s.showGround })),
-  setAltitudeFilter: (v) => set({ altitudeFilter: v }),
-  setSearchQuery:    (q) => set({ searchQuery: q, searchError: false }),
-  setSearchError:    (v) => set({ searchError: v }),
+  toggleRangeRings:     ()    => set((s) => ({ showRangeRings: !s.showRangeRings })),
+  toggleGround:         ()    => set((s) => ({ showGround: !s.showGround })),
+  setAltitudeFilter:    (v)   => set({ altitudeFilter: v }),
+  setSearchQuery:       (q)   => set({ searchQuery: q, searchError: false }),
+  setSearchError:       (v)   => set({ searchError: v }),
+  toggleAirspace:       ()    => set((s) => ({ showAirspace: !s.showAirspace })),
+  toggleAirspaceClass:  (cls) => set((s) => ({
+    airspaceFilter: { ...s.airspaceFilter, [cls]: !s.airspaceFilter[cls] },
+  })),
 
   // Derived: aircraft list after client-side filters
   filteredAircraft: () => {

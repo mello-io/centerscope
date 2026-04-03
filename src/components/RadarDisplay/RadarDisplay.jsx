@@ -22,9 +22,10 @@ const LAYER = {
   CENTER_BORDER:   'center-border',
   RANGE_RINGS:     'range-rings',
   AZIMUTH_LINES:   'azimuth-lines',
-  TRACON_FILL:     'tracon-fill',
-  TRACON_BORDER:   'tracon-border',
-  TRACON_LABEL:    'tracon-label',
+  AIRSPACE_FILL:          'airspace-fill',
+  AIRSPACE_BORDER:        'airspace-border',
+  AIRSPACE_BORDER_DASHED: 'airspace-border-dashed',
+  AIRSPACE_LABEL:         'airspace-label',
   TRAIL:           'aircraft-trail',
   BLIP:            'aircraft-blip',
   BLIP_SELECTED:   'aircraft-blip-selected',
@@ -39,7 +40,7 @@ const SOURCE = {
   CENTER_BOUNDARY: 'center-boundary',
   RANGE_RINGS:     'range-rings',
   AZIMUTH_LINES:   'azimuth-lines',
-  TRACON:          'tracon',
+  AIRSPACE:        'airspace',
   AIRCRAFT:        'aircraft',
   TRAIL:           'aircraft-trail',
   TAG_LEADER:      'aircraft-tag-leader',
@@ -88,6 +89,8 @@ const RadarDisplay = forwardRef(function RadarDisplay(_, ref) {
   const selectedAircraft = useRadarStore((s) => s.selectedAircraft)
   const positionHistory  = useRadarStore((s) => s.positionHistory)
   const showRangeRings   = useRadarStore((s) => s.showRangeRings)
+  const showAirspace     = useRadarStore((s) => s.showAirspace)
+  const airspaceFilter   = useRadarStore((s) => s.airspaceFilter)
 
   const filteredAircraft = useMemo(() =>
     aircraft.filter((a) => {
@@ -173,40 +176,31 @@ const RadarDisplay = forwardRef(function RadarDisplay(_, ref) {
     map.isStyleLoaded() ? go() : map.once('load', go)
   }, [selectedRegion])
 
-  // ── TRACON / approach zones → load on region change ────────
+  // ── Airspace → load on region change ──────────────────────
   useEffect(() => {
     const map = mapRef.current
     if (!map || !selectedRegion) return
 
     const load = async () => {
-      // Try real OpenAIP data first
       const fc = await fetchAirspaces(selectedRegion.bounds, selectedRegion.id).catch(() => null)
-
       if (!map.isStyleLoaded()) return
 
       if (fc && fc.features.length > 0) {
-        map.getSource(SOURCE.TRACON)?.setData(fc)
+        map.getSource(SOURCE.AIRSPACE)?.setData(fc)
       } else {
-        // Fallback: 30 NM rings around each approachAirport
+        // Fallback: 30 NM rings around approach airports, styled as Class D
         const fallbackFeatures = (selectedRegion.approachAirports ?? [])
           .map((ident) => airports.find((a) => a.ident === ident))
           .filter(Boolean)
           .map((ap) => ({
             ...circleNM([ap.longitude_deg, ap.latitude_deg], TRACON_RADIUS_NM),
-            properties: { name: ap.ident, icaoClass: 'APPROX' },
+            properties: { name: `${ap.ident} [APPROX]`, airspaceType: 'D', icaoClass: null },
           }))
-        map.getSource(SOURCE.TRACON)?.setData({
-          type: 'FeatureCollection',
-          features: fallbackFeatures,
-        })
+        map.getSource(SOURCE.AIRSPACE)?.setData({ type: 'FeatureCollection', features: fallbackFeatures })
       }
     }
 
-    if (mapRef.current?.isStyleLoaded()) {
-      load()
-    } else {
-      mapRef.current?.once('load', load)
-    }
+    map.isStyleLoaded() ? load() : map.once('load', load)
   }, [selectedRegion])
 
   // ── Aircraft data update → refresh all aircraft layers ─────
@@ -229,9 +223,36 @@ const RadarDisplay = forwardRef(function RadarDisplay(_, ref) {
     const map = mapRef.current
     if (!map || !map.isStyleLoaded()) return
     const vis = showRangeRings ? 'visible' : 'none'
-    if (map.getLayer(LAYER.RANGE_RINGS))  map.setLayoutProperty(LAYER.RANGE_RINGS,  'visibility', vis)
+    if (map.getLayer(LAYER.RANGE_RINGS))   map.setLayoutProperty(LAYER.RANGE_RINGS,   'visibility', vis)
     if (map.getLayer(LAYER.AZIMUTH_LINES)) map.setLayoutProperty(LAYER.AZIMUTH_LINES, 'visibility', vis)
   }, [showRangeRings])
+
+  // ── Airspace visibility + class filter ─────────────────────
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !map.isStyleLoaded()) return
+
+    const vis = showAirspace ? 'visible' : 'none'
+    const allLayers = [LAYER.AIRSPACE_FILL, LAYER.AIRSPACE_BORDER, LAYER.AIRSPACE_BORDER_DASHED, LAYER.AIRSPACE_LABEL]
+    allLayers.forEach((id) => {
+      if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', vis)
+    })
+
+    if (showAirspace) {
+      const visibleTypes = Object.entries(airspaceFilter).filter(([, v]) => v).map(([k]) => k)
+      const baseFilter = visibleTypes.length > 0
+        ? ['in', ['get', 'airspaceType'], ['literal', visibleTypes]]
+        : ['==', 'x', 'y']  // matches nothing — all classes unchecked
+
+      const solidFilter  = ['all', baseFilter, ['!', ['in', ['get', 'airspaceType'], ['literal', ['MOA', 'WARNING']]]]]
+      const dashedFilter = ['all', baseFilter,       ['in', ['get', 'airspaceType'], ['literal', ['MOA', 'WARNING']]]]
+
+      if (map.getLayer(LAYER.AIRSPACE_FILL))          map.setFilter(LAYER.AIRSPACE_FILL,          baseFilter)
+      if (map.getLayer(LAYER.AIRSPACE_BORDER))        map.setFilter(LAYER.AIRSPACE_BORDER,        solidFilter)
+      if (map.getLayer(LAYER.AIRSPACE_BORDER_DASHED)) map.setFilter(LAYER.AIRSPACE_BORDER_DASHED, dashedFilter)
+      if (map.getLayer(LAYER.AIRSPACE_LABEL))         map.setFilter(LAYER.AIRSPACE_LABEL,         baseFilter)
+    }
+  }, [showAirspace, airspaceFilter])
 
   return (
     <div className={styles.wrapper}>
@@ -262,29 +283,59 @@ function addStaticLayers(map) {
   map.addLayer({ id: LAYER.CENTER_BORDER, type: 'line', source: SOURCE.CENTER_BOUNDARY,
     paint: { 'line-color': '#1a5c1a', 'line-width': 1.5, 'line-opacity': 0.9 } })
 
-  // TRACON / Approach zones
-  map.addSource(SOURCE.TRACON, { type: 'geojson', data: emptyFC })
+  // ── Airspace (Class A/B/C/D + MOA/Restricted/Prohibited/Warning) ──
+  const TYPE_FILL_COLOR = ['match', ['get', 'airspaceType'],
+    'A', '#ff6b35',  'B', '#4da6ff',  'C', '#66ff99',  'D', '#4da6ff',
+    'MOA', '#ff9900', 'RESTRICTED', '#ff4444', 'PROHIBITED', '#ff0000', 'WARNING', '#ffff00',
+    '#ffffff',
+  ]
+  const TYPE_BORDER_COLOR = TYPE_FILL_COLOR   // same hues, opacity differs
+  const TYPE_LABEL_COLOR  = ['match', ['get', 'airspaceType'],
+    'A', '#ff6b35',  'B', '#4da6ff',  'C', '#66ff99',  'D', '#8ab8d4',
+    'MOA', '#ff9900', 'RESTRICTED', '#ff4444', 'PROHIBITED', '#ff6666', 'WARNING', '#ffff00',
+    '#a0c4a0',
+  ]
+  const TYPE_FILL_OPACITY = ['match', ['get', 'airspaceType'],
+    'A', 0.08, 'B', 0.07, 'C', 0.06, 'D', 0.04,
+    'MOA', 0.07, 'RESTRICTED', 0.08, 'PROHIBITED', 0.12, 'WARNING', 0.05,
+    0.04,
+  ]
+
+  map.addSource(SOURCE.AIRSPACE, { type: 'geojson', data: emptyFC })
+
   map.addLayer({
-    id: LAYER.TRACON_FILL, type: 'fill', source: SOURCE.TRACON,
-    paint: { 'fill-color': '#b0d4f1', 'fill-opacity': 0.03 },
+    id: LAYER.AIRSPACE_FILL, type: 'fill', source: SOURCE.AIRSPACE,
+    paint: { 'fill-color': TYPE_FILL_COLOR, 'fill-opacity': TYPE_FILL_OPACITY },
   })
+
+  // Solid borders — Class A/B/C/D, Restricted, Prohibited
   map.addLayer({
-    id: LAYER.TRACON_BORDER, type: 'line', source: SOURCE.TRACON,
-    paint: {
-      'line-color': '#b0d4f1',
-      'line-width': 1,
-      'line-opacity': 0.6,
-      'line-dasharray': [4, 3],
-    },
+    id: LAYER.AIRSPACE_BORDER, type: 'line', source: SOURCE.AIRSPACE,
+    filter: ['!', ['in', ['get', 'airspaceType'], ['literal', ['MOA', 'WARNING']]]],
+    paint: { 'line-color': TYPE_BORDER_COLOR, 'line-width': 1, 'line-opacity': 0.7 },
   })
+
+  // Dashed borders — MOA, Warning
   map.addLayer({
-    id: LAYER.TRACON_LABEL, type: 'symbol', source: SOURCE.TRACON,
+    id: LAYER.AIRSPACE_BORDER_DASHED, type: 'line', source: SOURCE.AIRSPACE,
+    filter: ['in', ['get', 'airspaceType'], ['literal', ['MOA', 'WARNING']]],
+    paint: { 'line-color': TYPE_BORDER_COLOR, 'line-width': 1, 'line-opacity': 0.7, 'line-dasharray': [4, 3] },
+  })
+
+  map.addLayer({
+    id: LAYER.AIRSPACE_LABEL, type: 'symbol', source: SOURCE.AIRSPACE,
+    minzoom: 7,
     layout: {
-      'text-field': [
-        'case',
-        ['==', ['get', 'icaoClass'], 'APPROX'],
-        ['concat', ['get', 'name'], ' [APPROX]'],
-        ['concat', 'CL ', ['get', 'icaoClass'], ' — ', ['get', 'name']],
+      'text-field': ['match', ['get', 'airspaceType'],
+        'A', ['concat', 'CL A — ', ['get', 'name']],
+        'B', ['concat', 'CL B — ', ['get', 'name']],
+        'C', ['concat', 'CL C — ', ['get', 'name']],
+        'D', ['concat', 'CL D — ', ['get', 'name']],
+        'MOA',        ['concat', 'MOA — ',        ['get', 'name']],
+        'RESTRICTED', ['concat', 'RESTRICTED — ', ['get', 'name']],
+        'PROHIBITED', ['concat', 'PROHIBITED — ', ['get', 'name']],
+        'WARNING',    ['concat', 'WARNING — ',    ['get', 'name']],
+        ['get', 'name'],
       ],
       'text-font': ['Open Sans Regular'],
       'text-size': 9,
@@ -293,12 +344,11 @@ function addStaticLayers(map) {
       'text-allow-overlap': false,
     },
     paint: {
-      'text-color': '#8ab8d4',
+      'text-color': TYPE_LABEL_COLOR,
       'text-halo-color': '#060e06',
       'text-halo-width': 1,
-      'text-opacity': 0.8,
+      'text-opacity': 0.85,
     },
-    minzoom: 6,
   })
 
   map.addSource(SOURCE.RANGE_RINGS, { type: 'geojson', data: emptyFC })

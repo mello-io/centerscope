@@ -1,25 +1,35 @@
 /**
- * OpenAIP API service — airspace boundaries (Class B/C/D / TRACON zones).
+ * OpenAIP API service — full airspace layer (Class A/B/C/D + MOA/Restricted/Prohibited/Warning).
  * Docs: https://www.openaip.net/docs
  *
  * Requires VITE_OPENAIP_KEY in .env.
- * Responses are cached in sessionStorage per region to avoid re-fetching on every poll.
+ * Responses cached in sessionStorage per region (cache key v2 to bust old B/C/D-only cache).
  */
 
-const BASE_URL = 'https://api.core.openaip.net/api/airspaces'
+const BASE_URL    = 'https://api.core.openaip.net/api/airspaces'
+const CACHE_PREFIX = 'centerscope_openaip_v2_'
 
-// OpenAIP icaoClass values for Approach/TRACON zones
-const TRACON_CLASSES = new Set(['B', 'C', 'D'])
+// ICAO classes we want to render
+const KEEP_CLASSES = new Set(['A', 'B', 'C', 'D'])
 
-// Cache key prefix
-const CACHE_PREFIX = 'centerscope_openaip_'
+// OpenAIP numeric type codes → normalized string
+// 1=Restricted  2=Danger  3=Prohibited  18=Warning  20=MOA
+const TYPE_MAP = { 1: 'RESTRICTED', 2: 'WARNING', 3: 'PROHIBITED', 18: 'WARNING', 20: 'MOA' }
+
+function getAirspaceType(item) {
+  if (KEEP_CLASSES.has(item.icaoClass)) return item.icaoClass   // 'A' | 'B' | 'C' | 'D'
+  return TYPE_MAP[item.type] ?? null
+}
 
 /**
- * Fetch Class B/C/D airspace polygons for a bounding box.
- * Returns a GeoJSON FeatureCollection, or null if key is absent.
+ * Fetch all relevant airspace polygons for a bounding box.
+ * Returns a GeoJSON FeatureCollection with a normalized `airspaceType` property,
+ * or null if the API key is absent.
  *
- * @param {{ lamin: number, lamax: number, lomin: number, lomax: number }} bounds
- * @param {string} regionId  used as cache key
+ * airspaceType values: 'A' | 'B' | 'C' | 'D' | 'MOA' | 'RESTRICTED' | 'PROHIBITED' | 'WARNING'
+ *
+ * @param {{ lamin, lamax, lomin, lomax }} bounds
+ * @param {string} regionId  — used as cache key
  * @returns {Promise<GeoJSON.FeatureCollection|null>}
  */
 export async function fetchAirspaces(bounds, regionId) {
@@ -29,15 +39,14 @@ export async function fetchAirspaces(bounds, regionId) {
   const cacheKey = `${CACHE_PREFIX}${regionId}`
   const cached = sessionStorage.getItem(cacheKey)
   if (cached) {
-    try { return JSON.parse(cached) } catch { /* stale / corrupt — re-fetch */ }
+    try { return JSON.parse(cached) } catch { /* corrupt — re-fetch */ }
   }
 
   const { lamin, lamax, lomin, lomax } = bounds
   const url = new URL(BASE_URL)
-  url.searchParams.set('bbox',    `${lomin},${lamin},${lomax},${lamax}`)
-  url.searchParams.set('icaoClass', [...TRACON_CLASSES].join(','))
-  url.searchParams.set('limit',   '200')
-  url.searchParams.set('page',    '1')
+  url.searchParams.set('bbox',  `${lomin},${lamin},${lomax},${lamax}`)
+  url.searchParams.set('limit', '500')
+  url.searchParams.set('page',  '1')
 
   const res = await fetch(url.toString(), {
     headers: { 'x-openaip-api-key': key },
@@ -45,29 +54,31 @@ export async function fetchAirspaces(bounds, regionId) {
   })
 
   if (!res.ok) {
-    console.warn(`[OpenAIP] ${res.status} — skipping TRACON layer`)
+    console.warn(`[OpenAIP] ${res.status} — skipping airspace layer`)
     return null
   }
 
   const data = await res.json()
 
-  // OpenAIP returns { items: [...] } — convert to GeoJSON FeatureCollection
   const features = (data.items ?? [])
-    .filter((item) => TRACON_CLASSES.has(item.icaoClass))
-    .map((item) => ({
-      type: 'Feature',
-      geometry: item.geometry,
-      properties: {
-        id:        item._id,
-        name:      item.name,
-        icaoClass: item.icaoClass,
-        country:   item.country,
-      },
-    }))
+    .map((item) => {
+      const airspaceType = getAirspaceType(item)
+      if (!airspaceType) return null
+      return {
+        type: 'Feature',
+        geometry: item.geometry,
+        properties: {
+          id:           item._id,
+          name:         item.name,
+          icaoClass:    item.icaoClass ?? null,
+          airspaceType,
+          country:      item.country,
+        },
+      }
+    })
+    .filter(Boolean)
 
   const fc = { type: 'FeatureCollection', features }
-
   try { sessionStorage.setItem(cacheKey, JSON.stringify(fc)) } catch { /* storage full */ }
-
   return fc
 }

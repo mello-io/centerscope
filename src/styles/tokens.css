@@ -40,6 +40,16 @@
   --ui-text-muted: #4d7a4d;   /* secondary labels, timestamps */
   --ui-accent:     #00ff41;   /* active state, selected highlights */
 
+  /* ── Airspace Classes ───────────────────────────────────── */
+  --airspace-a-border:          #ff6b35;
+  --airspace-b-border:          #4da6ff;
+  --airspace-c-border:          #66ff99;
+  --airspace-d-border:          #4da6ff80;
+  --airspace-moa-border:        #ff9900;
+  --airspace-restricted-border: #ff4444;
+  --airspace-prohibited-border: #ff0000;
+  --airspace-warning-border:    #ffff00;
+
   /* ── Alert / Emergency ───────────────────────────────────── */
   --alert:         #ff4444;   /* emergency squawk (7500/7600/7700) */
 
