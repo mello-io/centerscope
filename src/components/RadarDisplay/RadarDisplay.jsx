@@ -186,6 +186,7 @@ const RadarDisplay = forwardRef(function RadarDisplay(_, ref) {
       if (!map.isStyleLoaded()) return
 
       if (fc && fc.features.length > 0) {
+        console.log(`[Airspace] OpenAIP: ${fc.features.length} features for ${selectedRegion.id}`)
         map.getSource(SOURCE.AIRSPACE)?.setData(fc)
       } else {
         // Fallback: 30 NM rings around approach airports, styled as Class D
@@ -196,6 +197,7 @@ const RadarDisplay = forwardRef(function RadarDisplay(_, ref) {
             ...circleNM([ap.longitude_deg, ap.latitude_deg], TRACON_RADIUS_NM),
             properties: { name: `${ap.ident} [APPROX]`, airspaceType: 'D', icaoClass: null },
           }))
+        console.log(`[Airspace] Fallback: ${fallbackFeatures.length} circles for ${selectedRegion.id}`)
         map.getSource(SOURCE.AIRSPACE)?.setData({ type: 'FeatureCollection', features: fallbackFeatures })
       }
     }
@@ -240,12 +242,14 @@ const RadarDisplay = forwardRef(function RadarDisplay(_, ref) {
 
     if (showAirspace) {
       const visibleTypes = Object.entries(airspaceFilter).filter(([, v]) => v).map(([k]) => k)
-      const baseFilter = visibleTypes.length > 0
-        ? ['in', ['get', 'airspaceType'], ['literal', visibleTypes]]
-        : ['==', 'x', 'y']  // matches nothing — all classes unchecked
+      const baseFilter   = visibleTypes.length > 0
+        ? ['match', ['get', 'airspaceType'], visibleTypes, true, false]
+        : ['==', 1, 0]
 
-      const solidFilter  = ['all', baseFilter, ['!', ['in', ['get', 'airspaceType'], ['literal', ['MOA', 'WARNING']]]]]
-      const dashedFilter = ['all', baseFilter,       ['in', ['get', 'airspaceType'], ['literal', ['MOA', 'WARNING']]]]
+      const visibleSolid  = visibleTypes.filter((t) => t !== 'MOA' && t !== 'WARNING')
+      const visibleDashed = visibleTypes.filter((t) => t === 'MOA' || t === 'WARNING')
+      const solidFilter   = visibleSolid.length  > 0 ? ['match', ['get', 'airspaceType'], visibleSolid,  true, false] : ['==', 1, 0]
+      const dashedFilter  = visibleDashed.length > 0 ? ['match', ['get', 'airspaceType'], visibleDashed, true, false] : ['==', 1, 0]
 
       if (map.getLayer(LAYER.AIRSPACE_FILL))          map.setFilter(LAYER.AIRSPACE_FILL,          baseFilter)
       if (map.getLayer(LAYER.AIRSPACE_BORDER))        map.setFilter(LAYER.AIRSPACE_BORDER,        solidFilter)
@@ -301,29 +305,36 @@ function addStaticLayers(map) {
     0.04,
   ]
 
+  // Default visible classes — must match radarStore initial airspaceFilter
+  const DEFAULT_VISIBLE = ['B', 'C', 'D']
+  const defaultFilter   = ['match', ['get', 'airspaceType'], DEFAULT_VISIBLE, true, false]
+  const noneFilter      = ['==', 1, 0]   // always false — for layers hidden by default
+
   map.addSource(SOURCE.AIRSPACE, { type: 'geojson', data: emptyFC })
 
   map.addLayer({
     id: LAYER.AIRSPACE_FILL, type: 'fill', source: SOURCE.AIRSPACE,
+    filter: defaultFilter,
     paint: { 'fill-color': TYPE_FILL_COLOR, 'fill-opacity': TYPE_FILL_OPACITY },
   })
 
-  // Solid borders — Class A/B/C/D, Restricted, Prohibited
+  // Solid borders — B/C/D by default (MOA/WARNING excluded, and off by default anyway)
   map.addLayer({
     id: LAYER.AIRSPACE_BORDER, type: 'line', source: SOURCE.AIRSPACE,
-    filter: ['!', ['in', ['get', 'airspaceType'], ['literal', ['MOA', 'WARNING']]]],
+    filter: defaultFilter,
     paint: { 'line-color': TYPE_BORDER_COLOR, 'line-width': 1, 'line-opacity': 0.7 },
   })
 
-  // Dashed borders — MOA, Warning
+  // Dashed borders — MOA/Warning, hidden by default
   map.addLayer({
     id: LAYER.AIRSPACE_BORDER_DASHED, type: 'line', source: SOURCE.AIRSPACE,
-    filter: ['in', ['get', 'airspaceType'], ['literal', ['MOA', 'WARNING']]],
+    filter: noneFilter,
     paint: { 'line-color': TYPE_BORDER_COLOR, 'line-width': 1, 'line-opacity': 0.7, 'line-dasharray': [4, 3] },
   })
 
   map.addLayer({
     id: LAYER.AIRSPACE_LABEL, type: 'symbol', source: SOURCE.AIRSPACE,
+    filter: defaultFilter,
     minzoom: 7,
     layout: {
       'text-field': ['match', ['get', 'airspaceType'],
