@@ -244,12 +244,12 @@ const RadarDisplay = forwardRef(function RadarDisplay(_, ref) {
       const visibleTypes = Object.entries(airspaceFilter).filter(([, v]) => v).map(([k]) => k)
       const baseFilter   = visibleTypes.length > 0
         ? ['match', ['get', 'airspaceType'], visibleTypes, true, false]
-        : ['==', 1, 0]
+        : ['boolean', false]
 
       const visibleSolid  = visibleTypes.filter((t) => t !== 'MOA' && t !== 'WARNING')
       const visibleDashed = visibleTypes.filter((t) => t === 'MOA' || t === 'WARNING')
-      const solidFilter   = visibleSolid.length  > 0 ? ['match', ['get', 'airspaceType'], visibleSolid,  true, false] : ['==', 1, 0]
-      const dashedFilter  = visibleDashed.length > 0 ? ['match', ['get', 'airspaceType'], visibleDashed, true, false] : ['==', 1, 0]
+      const solidFilter   = visibleSolid.length  > 0 ? ['match', ['get', 'airspaceType'], visibleSolid,  true, false] : ['boolean', false]
+      const dashedFilter  = visibleDashed.length > 0 ? ['match', ['get', 'airspaceType'], visibleDashed, true, false] : ['boolean', false]
 
       if (map.getLayer(LAYER.AIRSPACE_FILL))          map.setFilter(LAYER.AIRSPACE_FILL,          baseFilter)
       if (map.getLayer(LAYER.AIRSPACE_BORDER))        map.setFilter(LAYER.AIRSPACE_BORDER,        solidFilter)
@@ -308,7 +308,7 @@ function addStaticLayers(map) {
   // Default visible classes — must match radarStore initial airspaceFilter
   const DEFAULT_VISIBLE = ['B', 'C', 'D']
   const defaultFilter   = ['match', ['get', 'airspaceType'], DEFAULT_VISIBLE, true, false]
-  const noneFilter      = ['==', 1, 0]   // always false — for layers hidden by default
+  const noneFilter      = ['boolean', false]   // always false — for layers hidden by default
 
   map.addSource(SOURCE.AIRSPACE, { type: 'geojson', data: emptyFC })
 
