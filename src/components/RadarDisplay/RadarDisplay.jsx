@@ -321,8 +321,11 @@ function addAircraftLayers(map) {
     id: LAYER.TRAIL, type: 'circle', source: SOURCE.TRAIL,
     paint: {
       'circle-color': '#004d14',
-      'circle-radius': 2,
+      'circle-radius': ['interpolate', ['linear'], ['zoom'], 6, 2, 10, 5],
       'circle-opacity': ['get', 'opacity'],
+      'circle-stroke-color': '#00802b',
+      'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 8, 0, 9, 0.8],
+      'circle-stroke-opacity': ['get', 'opacity'],
     },
   })
 
@@ -450,11 +453,11 @@ function updateAircraftLayers(map, aircraft, selectedAircraft, positionHistory) 
     const trail = history.slice(0, -1)
     trail.forEach((pos, i) => {
       // Older entries = more transparent
-      const opacity = 0.6 - (trail.length - 1 - i) * 0.15
+      const opacity = 0.75 - (trail.length - 1 - i) * 0.12
       trailFeatures.push({
         type: 'Feature',
         geometry: { type: 'Point', coordinates: [pos.lon, pos.lat] },
-        properties: { opacity: Math.max(opacity, 0.05) },
+        properties: { opacity: Math.max(opacity, 0.25) },
       })
     })
   }

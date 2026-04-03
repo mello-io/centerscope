@@ -6,6 +6,7 @@ import FlightDetailPanel from './components/FlightDetailPanel/FlightDetailPanel'
 import Header from './components/Header/Header'
 import BottomControls from './components/BottomControls/BottomControls'
 import CallsignSearch from './components/CallsignSearch/CallsignSearch'
+import RecenterButton from './components/RecenterButton/RecenterButton'
 import styles from './App.module.css'
 
 export default function App() {
@@ -19,6 +20,7 @@ export default function App() {
       <main className={styles.radarWrapper}>
         <RadarDisplay ref={mapRef} />
         <SweepLine mapRef={mapRef} />
+        <RecenterButton mapRef={mapRef} />
         <FlightDetailPanel />
       </main>
 
