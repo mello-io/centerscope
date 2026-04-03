@@ -7,17 +7,25 @@
  */
 
 const BASE_URL    = 'https://api.core.openaip.net/api/airspaces'
-const CACHE_PREFIX = 'centerscope_openaip_v2_'
+const CACHE_PREFIX = 'centerscope_openaip_v3_'
+
+// OpenAIP returns icaoClass as an integer — map to letter
+// 0=A  1=B  2=C  3=D  4=E  5=F  6=G  (8+ = special-use, handled via type)
+const ICAO_CLASS_NUM = { 0: 'A', 1: 'B', 2: 'C', 3: 'D', 4: 'E', 5: 'F', 6: 'G' }
 
 // ICAO classes we want to render
 const KEEP_CLASSES = new Set(['A', 'B', 'C', 'D'])
 
-// OpenAIP numeric type codes → normalized string
-// 1=Restricted  2=Danger  3=Prohibited  18=Warning  20=MOA
-const TYPE_MAP = { 1: 'RESTRICTED', 2: 'WARNING', 3: 'PROHIBITED', 18: 'WARNING', 20: 'MOA' }
+// OpenAIP numeric type codes → normalized string (for special-use airspace)
+// 1=Restricted  2=Danger/Warning  3=Prohibited  20=MOA
+const TYPE_MAP = { 1: 'RESTRICTED', 2: 'WARNING', 3: 'PROHIBITED', 20: 'MOA' }
 
 function getAirspaceType(item) {
-  if (KEEP_CLASSES.has(item.icaoClass)) return item.icaoClass   // 'A' | 'B' | 'C' | 'D'
+  // Normalize numeric icaoClass to letter ('A'–'G')
+  const icaoLetter = typeof item.icaoClass === 'number'
+    ? ICAO_CLASS_NUM[item.icaoClass]
+    : item.icaoClass
+  if (icaoLetter && KEEP_CLASSES.has(icaoLetter)) return icaoLetter
   return TYPE_MAP[item.type] ?? null
 }
 
