@@ -21,8 +21,5 @@ npm-debug.log*
 #Claude
 .claude/
 
-# Internal planning docs — not for public repo
-PRD.md
-DESIGN.md
-TECH_STACK.md
-TODO.md
+# Planning docs — not for public repo
+build/
