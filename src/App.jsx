@@ -18,7 +18,7 @@ export default function App() {
 
       <main className={styles.radarWrapper}>
         <RadarDisplay ref={mapRef} />
-        <SweepLine />
+        <SweepLine mapRef={mapRef} />
         <FlightDetailPanel />
       </main>
 

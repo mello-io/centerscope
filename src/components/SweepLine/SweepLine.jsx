@@ -1,20 +1,28 @@
 import { useEffect, useRef } from 'react'
+import useRadarStore from '../../store/radarStore'
 import styles from './SweepLine.module.css'
 
-const ROTATION_MS  = 4000   // full 360° in 4 seconds
-const ARC_DEGREES  = 90     // trailing phosphor fade arc
+const ROTATION_MS = 4000   // full 360° in 4 seconds
+const ARC_DEGREES = 90     // trailing phosphor fade arc
 
-export default function SweepLine() {
-  const canvasRef = useRef(null)
-  const rafRef    = useRef(null)
-  const startRef  = useRef(null)
+export default function SweepLine({ mapRef }) {
+  const canvasRef   = useRef(null)
+  const rafRef      = useRef(null)
+  const startRef    = useRef(null)
+  const regionRef   = useRef(null)   // kept in sync via effect — avoids restarting rAF on region change
+
+  const selectedRegion = useRadarStore((s) => s.selectedRegion)
+
+  // Sync region into a ref so the draw loop reads the latest value without restarting
+  useEffect(() => {
+    regionRef.current = selectedRegion
+  }, [selectedRegion])
 
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
     const ctx = canvas.getContext('2d')
 
-    // Resize canvas to match its CSS size
     function resize() {
       const { width, height } = canvas.getBoundingClientRect()
       canvas.width  = Math.round(width)
@@ -28,30 +36,43 @@ export default function SweepLine() {
     function draw(ts) {
       if (!startRef.current) startRef.current = ts
       const elapsed  = ts - startRef.current
-      const progress = (elapsed % ROTATION_MS) / ROTATION_MS  // 0→1
-      const angleDeg = progress * 360 - 90                     // start from top (north)
+      const progress = (elapsed % ROTATION_MS) / ROTATION_MS   // 0 → 1
+      const angleDeg = progress * 360 - 90                      // start from north
       const angleRad = (angleDeg * Math.PI) / 180
 
       const { width, height } = canvas
-      const cx = width  / 2
-      const cy = height / 2
-      const r  = Math.hypot(cx, cy)   // reach to corner
+
+      // ── Resolve sweep origin ──────────────────────────────────
+      // Default: canvas center (before a region is selected or map is ready)
+      let cx = width  / 2
+      let cy = height / 2
+
+      const map    = mapRef?.current?.current
+      const region = regionRef.current
+      if (map && region) {
+        try {
+          const pt = map.project(region.center)
+          cx = pt.x
+          cy = pt.y
+        } catch { /* map not yet loaded — use canvas center */ }
+      }
+
+      // Radius: reach the farthest corner of the canvas from the origin
+      const r = Math.hypot(
+        Math.max(cx, width  - cx),
+        Math.max(cy, height - cy)
+      )
 
       ctx.clearRect(0, 0, width, height)
 
-      // Phosphor fade arc (trailing glow behind sweep line)
+      // ── Phosphor fade arc (trailing glow) ─────────────────────
       const arcStartRad = angleRad - (ARC_DEGREES * Math.PI) / 180
-      const grad = ctx.createConicalGradient
-        ? null  // fallback below — conical gradient not widely supported
-        : null
-
-      // Draw arc as a filled sector with a radial fade
       const steps = 24
       for (let i = 0; i < steps; i++) {
-        const t      = i / steps
-        const a0     = arcStartRad + t * (ARC_DEGREES * Math.PI) / 180
-        const a1     = arcStartRad + (t + 1 / steps) * (ARC_DEGREES * Math.PI) / 180
-        const opacity = t * 0.18   // fades from 0 → 0.18 toward the sweep line tip
+        const t       = i / steps
+        const a0      = arcStartRad + t * (ARC_DEGREES * Math.PI) / 180
+        const a1      = arcStartRad + (t + 1 / steps) * (ARC_DEGREES * Math.PI) / 180
+        const opacity = t * 0.18   // 0 → 0.18 toward the sweep tip
 
         ctx.beginPath()
         ctx.moveTo(cx, cy)
@@ -61,16 +82,15 @@ export default function SweepLine() {
         ctx.fill()
       }
 
-      // Bright sweep line
+      // ── Bright sweep line ─────────────────────────────────────
+      const tipX = cx + Math.cos(angleRad) * r
+      const tipY = cy + Math.sin(angleRad) * r
+
       ctx.beginPath()
       ctx.moveTo(cx, cy)
-      ctx.lineTo(cx + Math.cos(angleRad) * r, cy + Math.sin(angleRad) * r)
+      ctx.lineTo(tipX, tipY)
 
-      const lineGrad = ctx.createLinearGradient(
-        cx, cy,
-        cx + Math.cos(angleRad) * r,
-        cy + Math.sin(angleRad) * r
-      )
+      const lineGrad = ctx.createLinearGradient(cx, cy, tipX, tipY)
       lineGrad.addColorStop(0,   'rgba(0, 255, 65, 0)')
       lineGrad.addColorStop(0.3, 'rgba(0, 255, 65, 0.4)')
       lineGrad.addColorStop(1,   'rgba(0, 255, 65, 0.9)')
@@ -88,7 +108,7 @@ export default function SweepLine() {
       cancelAnimationFrame(rafRef.current)
       ro.disconnect()
     }
-  }, [])
+  }, [mapRef])  // only runs once — mapRef is stable
 
   return (
     <canvas
