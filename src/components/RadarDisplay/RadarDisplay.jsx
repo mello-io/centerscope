@@ -541,11 +541,11 @@ function addStaticLayers(map) {
 
   map.addSource(SOURCE.RANGE_RINGS, { type: 'geojson', data: emptyFC })
   map.addLayer({ id: LAYER.RANGE_RINGS, type: 'line', source: SOURCE.RANGE_RINGS,
-    paint: { 'line-color': '#1e6b1e', 'line-width': 0.8, 'line-opacity': 0.65 } })
+    paint: { 'line-color': '#2e2e2e', 'line-width': 1.0, 'line-opacity': 0.75 } })
 
   map.addSource(SOURCE.AZIMUTH_LINES, { type: 'geojson', data: emptyFC })
   map.addLayer({ id: LAYER.AZIMUTH_LINES, type: 'line', source: SOURCE.AZIMUTH_LINES,
-    paint: { 'line-color': '#1e6b1e', 'line-width': 0.5, 'line-opacity': 0.45 } })
+    paint: { 'line-color': '#2e2e2e', 'line-width': 0.6, 'line-opacity': 0.55 } })
 }
 
 // ── Aircraft layers (added once, data updated on every poll) ──

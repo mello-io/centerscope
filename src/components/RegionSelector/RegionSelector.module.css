@@ -64,6 +64,12 @@
   overflow-y: auto;
 }
 
+.dropUp {
+  top: auto;
+  bottom: calc(100% + 4px);
+  max-height: 50vh;
+}
+
 /* ── Group header ───────────────────────────────────────────── */
 .groupHeader {
   display: block;
