@@ -57,7 +57,7 @@ export default function AboutModal({ onClose }) {
 
           <p className={styles.disclaimer}>
             CenterScope is not affiliated with any aviation authority,
-            airline, or ATC provider. For entertainment and educational use only.
+            airline, or ATC provider. For entertainment use only.
           </p>
         </div>
       </div>
