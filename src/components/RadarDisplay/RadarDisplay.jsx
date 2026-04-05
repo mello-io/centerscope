@@ -178,11 +178,14 @@ const RadarDisplay = forwardRef(function RadarDisplay(_, ref) {
 
   // ── Airspace → load on region change ──────────────────────
   useEffect(() => {
+    console.log('[DBG] airspace effect — map:', !!mapRef.current, 'region:', selectedRegion?.id, 'styleLoaded:', mapRef.current?.isStyleLoaded())
     const map = mapRef.current
     if (!map || !selectedRegion) return
 
     const load = async () => {
-      const fc = await fetchAirspaces(selectedRegion.bounds, selectedRegion.id).catch(() => null)
+      console.log('[DBG] load() called for', selectedRegion.id)
+      const fc = await fetchAirspaces(selectedRegion.bounds, selectedRegion.id).catch((e) => { console.error('[DBG] fetchAirspaces threw:', e); return null })
+      console.log('[DBG] fc:', fc ? `${fc.features.length} features` : 'null', '| styleLoaded:', map.isStyleLoaded())
       if (!map.isStyleLoaded()) return
 
       if (fc && fc.features.length > 0) {
