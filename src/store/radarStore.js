@@ -25,6 +25,12 @@ const useRadarStore = create((set, get) => ({
   showAirspace:    true,
   airspaceFilter:  { A: false, B: true, C: true, D: true, MOA: false, RESTRICTED: false, PROHIBITED: false, WARNING: false },
 
+  // ── Weather (SIGMET / AIRMET) ───────────────────────────────
+  showWeather:  false,
+  wxFilter:     { SIGMET: true, AIRMET: true },
+  wxData:       null,
+  selectedWx:   null,
+
   // ── Actions ────────────────────────────────────────────────
   setRegion: (region) =>
     set({
@@ -87,6 +93,13 @@ const useRadarStore = create((set, get) => ({
   toggleAirspaceClass:  (cls) => set((s) => ({
     airspaceFilter: { ...s.airspaceFilter, [cls]: !s.airspaceFilter[cls] },
   })),
+  setWxData:        (fc)    => set({ wxData: fc }),
+  toggleWeather:    ()      => set((s) => ({ showWeather: !s.showWeather })),
+  toggleWxType:     (type)  => set((s) => ({
+    wxFilter: { ...s.wxFilter, [type]: !s.wxFilter[type] },
+  })),
+  selectWx:         (feat)  => set({ selectedWx: feat }),
+  clearWx:          ()      => set({ selectedWx: null }),
 
   // Derived: aircraft list after client-side filters
   filteredAircraft: () => {

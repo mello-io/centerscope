@@ -7,6 +7,11 @@ const ALT_OPTIONS = [
   { value: 'HIGH', label: 'HIGH ≥FL180' },
 ]
 
+const WX_TYPES = [
+  { key: 'SIGMET', label: 'SIGMET', color: '#ff2222' },
+  { key: 'AIRMET', label: 'AIRMET', color: '#ff9900' },
+]
+
 const AIRSPACE_CLASSES = [
   { key: 'A',          label: 'A' },
   { key: 'B',          label: 'B' },
@@ -30,13 +35,17 @@ export default function BottomControls() {
   const altitudeFilter     = useRadarStore((s) => s.altitudeFilter)
   const aircraft           = useRadarStore((s) => s.aircraft)
   const lastUpdated        = useRadarStore((s) => s.lastUpdated)
-  const showAirspace       = useRadarStore((s) => s.showAirspace)
-  const airspaceFilter     = useRadarStore((s) => s.airspaceFilter)
-  const toggleRangeRings   = useRadarStore((s) => s.toggleRangeRings)
-  const toggleGround       = useRadarStore((s) => s.toggleGround)
-  const setAltitudeFilter  = useRadarStore((s) => s.setAltitudeFilter)
-  const toggleAirspace     = useRadarStore((s) => s.toggleAirspace)
+  const showAirspace        = useRadarStore((s) => s.showAirspace)
+  const airspaceFilter      = useRadarStore((s) => s.airspaceFilter)
+  const showWeather         = useRadarStore((s) => s.showWeather)
+  const wxFilter            = useRadarStore((s) => s.wxFilter)
+  const toggleRangeRings    = useRadarStore((s) => s.toggleRangeRings)
+  const toggleGround        = useRadarStore((s) => s.toggleGround)
+  const setAltitudeFilter   = useRadarStore((s) => s.setAltitudeFilter)
+  const toggleAirspace      = useRadarStore((s) => s.toggleAirspace)
   const toggleAirspaceClass = useRadarStore((s) => s.toggleAirspaceClass)
+  const toggleWeather       = useRadarStore((s) => s.toggleWeather)
+  const toggleWxType        = useRadarStore((s) => s.toggleWxType)
 
   const count  = aircraft.length
   const updStr = lastUpdated
@@ -45,6 +54,24 @@ export default function BottomControls() {
 
   return (
     <div className={styles.wrap}>
+      {/* ── WX type sub-row (visible when WX is on) ─────────────── */}
+      {showWeather && (
+        <div className={styles.airspaceRow} role="group" aria-label="Weather type filters">
+          {WX_TYPES.map(({ key, label, color }) => (
+            <button
+              key={key}
+              className={`${styles.classBtn} ${wxFilter[key] ? styles.classActive : ''}`}
+              style={wxFilter[key] ? { '--cls-color': color } : undefined}
+              onClick={() => toggleWxType(key)}
+              aria-pressed={wxFilter[key]}
+              type="button"
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+
       {/* ── Airspace class sub-row (visible when AIRSPACE is on) ── */}
       {showAirspace && (
         <div className={styles.airspaceRow} role="group" aria-label="Airspace class filters">
@@ -96,6 +123,17 @@ export default function BottomControls() {
           type="button"
         >
           AIRSPACE
+        </button>
+
+        {/* Weather toggle */}
+        <button
+          className={`${styles.btn} ${showWeather ? styles.active : ''}`}
+          onClick={toggleWeather}
+          aria-pressed={showWeather}
+          aria-label="Toggle weather overlay"
+          type="button"
+        >
+          WX
         </button>
 
         {/* Altitude filter */}

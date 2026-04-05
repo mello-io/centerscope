@@ -26,6 +26,9 @@ const LAYER = {
   AIRSPACE_BORDER:        'airspace-border',
   AIRSPACE_BORDER_DASHED: 'airspace-border-dashed',
   AIRSPACE_LABEL:         'airspace-label',
+  WX_FILL:         'wx-fill',
+  WX_BORDER:       'wx-border',
+  WX_LABEL:        'wx-label',
   TRAIL:           'aircraft-trail',
   BLIP:            'aircraft-blip',
   BLIP_SELECTED:   'aircraft-blip-selected',
@@ -41,6 +44,7 @@ const SOURCE = {
   RANGE_RINGS:     'range-rings',
   AZIMUTH_LINES:   'azimuth-lines',
   AIRSPACE:        'airspace',
+  WX:              'wx',
   AIRCRAFT:        'aircraft',
   TRAIL:           'aircraft-trail',
   TAG_LEADER:      'aircraft-tag-leader',
@@ -91,6 +95,11 @@ const RadarDisplay = forwardRef(function RadarDisplay(_, ref) {
   const showRangeRings   = useRadarStore((s) => s.showRangeRings)
   const showAirspace     = useRadarStore((s) => s.showAirspace)
   const airspaceFilter   = useRadarStore((s) => s.airspaceFilter)
+  const showWeather      = useRadarStore((s) => s.showWeather)
+  const wxFilter         = useRadarStore((s) => s.wxFilter)
+  const wxData           = useRadarStore((s) => s.wxData)
+  const selectWx         = useRadarStore((s) => s.selectWx)
+  const clearWx          = useRadarStore((s) => s.clearWx)
 
   const filteredAircraft = useMemo(() =>
     aircraft.filter((a) => {
@@ -151,17 +160,29 @@ const RadarDisplay = forwardRef(function RadarDisplay(_, ref) {
     map.on('mouseenter', LAYER.BLIP, () => { map.getCanvas().style.cursor = 'crosshair' })
     map.on('mouseleave', LAYER.BLIP, () => { map.getCanvas().style.cursor = '' })
 
-    // Click on empty radar → deselect
+    // Click on WX polygon → show popover
+    map.on('click', LAYER.WX_FILL, (e) => {
+      const feat = e.features?.[0]
+      if (!feat) return
+      e.preventDefault()
+      selectWx({ ...feat.properties, lngLat: e.lngLat })
+    })
+    map.on('mouseenter', LAYER.WX_FILL, () => { map.getCanvas().style.cursor = 'pointer' })
+    map.on('mouseleave', LAYER.WX_FILL, () => { map.getCanvas().style.cursor = '' })
+
+    // Click on empty radar → deselect all
     map.on('click', (e) => {
-      const features = map.queryRenderedFeatures(e.point, { layers: [LAYER.BLIP] })
-      if (!features.length) clearSelection()
+      const blips = map.queryRenderedFeatures(e.point, { layers: [LAYER.BLIP] })
+      const wx    = map.queryRenderedFeatures(e.point, { layers: [LAYER.WX_FILL] })
+      if (!blips.length) clearSelection()
+      if (!wx.length)    clearWx()
     })
 
     mapRef.current = map
     // Update imperative handle after map is created
     if (ref && typeof ref === 'object') ref.current = { current: map }
     return () => { map.remove(); mapRef.current = null }
-  }, [selectAircraft, clearSelection, ref])
+  }, [selectAircraft, clearSelection, selectWx, clearWx, ref])
 
   // ── Region change → fly + reload boundary / rings ──────────
   useEffect(() => {
@@ -256,6 +277,35 @@ const RadarDisplay = forwardRef(function RadarDisplay(_, ref) {
       if (map.getLayer(LAYER.AIRSPACE_LABEL))         map.setFilter(LAYER.AIRSPACE_LABEL,         baseFilter)
     }
   }, [showAirspace, airspaceFilter])
+
+  // ── WX data update → push to map source ────────────────────
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !map.isStyleLoaded()) return
+    const data = wxData ?? { type: 'FeatureCollection', features: [] }
+    map.getSource(SOURCE.WX)?.setData(data)
+  }, [wxData])
+
+  // ── WX visibility + type filter ─────────────────────────────
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !map.isStyleLoaded()) return
+
+    const vis = showWeather ? 'visible' : 'none'
+    ;[LAYER.WX_FILL, LAYER.WX_BORDER, LAYER.WX_LABEL].forEach((id) => {
+      if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', vis)
+    })
+
+    if (showWeather) {
+      const visible = Object.entries(wxFilter).filter(([, v]) => v).map(([k]) => k)
+      const f = visible.length > 0
+        ? ['match', ['get', 'wxType'], visible, true, false]
+        : ['boolean', false]
+      if (map.getLayer(LAYER.WX_FILL))   map.setFilter(LAYER.WX_FILL,   f)
+      if (map.getLayer(LAYER.WX_BORDER)) map.setFilter(LAYER.WX_BORDER, f)
+      if (map.getLayer(LAYER.WX_LABEL))  map.setFilter(LAYER.WX_LABEL,  f)
+    }
+  }, [showWeather, wxFilter])
 
   return (
     <div className={styles.wrapper}>
@@ -358,6 +408,58 @@ function addStaticLayers(map) {
       'text-halo-color': '#060e06',
       'text-halo-width': 1,
       'text-opacity': 0.85,
+    },
+  })
+
+  // ── Weather (SIGMET / AIRMET) — hidden by default ──────────
+  const WX_FILL_COLOR = ['match', ['get', 'hazard'],
+    'CONVECTIVE', '#ff2222',
+    'TURB',       '#ff9900',
+    'ICE',        '#99ccff',
+    'IFR',        '#ff66ff',
+    'MT-OBSC',    '#999999',
+    'SFC-WIND',   '#ffaa00',
+    '#ff2222',
+  ]
+  const WX_BORDER_COLOR = WX_FILL_COLOR
+  const WX_FILL_OPACITY = ['match', ['get', 'wxType'], 'SIGMET', 0.18, 0.10]
+
+  map.addSource(SOURCE.WX, { type: 'geojson', data: emptyFC })
+
+  map.addLayer({
+    id: LAYER.WX_FILL, type: 'fill', source: SOURCE.WX,
+    layout: { visibility: 'none' },
+    paint: { 'fill-color': WX_FILL_COLOR, 'fill-opacity': WX_FILL_OPACITY },
+  })
+
+  map.addLayer({
+    id: LAYER.WX_BORDER, type: 'line', source: SOURCE.WX,
+    layout: { visibility: 'none' },
+    paint: {
+      'line-color': WX_BORDER_COLOR,
+      'line-width': 1.2,
+      'line-opacity': 0.8,
+      'line-dasharray': [5, 3],
+    },
+  })
+
+  map.addLayer({
+    id: LAYER.WX_LABEL, type: 'symbol', source: SOURCE.WX,
+    minzoom: 5,
+    layout: {
+      visibility: 'none',
+      'text-field': ['get', 'label'],
+      'text-font': ['Open Sans Regular'],
+      'text-size': 9,
+      'text-anchor': 'center',
+      'symbol-placement': 'point',
+      'text-allow-overlap': false,
+    },
+    paint: {
+      'text-color': WX_BORDER_COLOR,
+      'text-halo-color': '#060e06',
+      'text-halo-width': 1,
+      'text-opacity': 0.9,
     },
   })
 

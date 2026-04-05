@@ -50,6 +50,20 @@
   --airspace-prohibited-border: #ff0000;
   --airspace-warning-border:    #ffff00;
 
+  /* ── Weather (SIGMET / AIRMET) ──────────────────────────── */
+  --wx-sigmet:      #ff222233;
+  --wx-sigmet-b:    #ff2222;
+  --wx-turb:        #ff990033;
+  --wx-turb-b:      #ff9900;
+  --wx-ice:         #99ccff33;
+  --wx-ice-b:       #99ccff;
+  --wx-ifr:         #ff66ff33;
+  --wx-ifr-b:       #ff66ff;
+  --wx-mtn:         #99999933;
+  --wx-mtn-b:       #999999;
+  --wx-wind:        #ffaa0033;
+  --wx-wind-b:      #ffaa00;
+
   /* ── Alert / Emergency ───────────────────────────────────── */
   --alert:         #ff4444;   /* emergency squawk (7500/7600/7700) */
 

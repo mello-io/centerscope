@@ -1,0 +1,84 @@
+.popover {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  border-radius: 3px;
+  width: 220px;
+  z-index: 30;
+  pointer-events: all;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--panel-border);
+}
+
+.type {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  padding: 1px 5px;
+  border-radius: 2px;
+}
+
+.sigmet {
+  color: #ff2222;
+  border: 1px solid #ff2222;
+}
+
+.airmet {
+  color: #ff9900;
+  border: 1px solid #ff9900;
+}
+
+.hazard {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--ui-text);
+  letter-spacing: 0.06em;
+  flex: 1;
+}
+
+.close {
+  background: none;
+  border: none;
+  color: var(--ui-text-muted);
+  cursor: pointer;
+  font-size: 10px;
+  padding: 0;
+  line-height: 1;
+}
+
+.close:hover { color: var(--ui-text); }
+
+.body {
+  padding: 6px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.row {
+  display: flex;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+}
+
+.rowLabel {
+  color: var(--ui-text-muted);
+  width: 36px;
+  flex-shrink: 0;
+  letter-spacing: 0.08em;
+}
+
+.rowValue {
+  color: var(--ui-text);
+  letter-spacing: 0.04em;
+}
