@@ -349,6 +349,9 @@ function addStaticLayers(map) {
   const emptyFC = { type: 'FeatureCollection', features: [] }
 
   map.addSource(SOURCE.GEO_COUNTRIES, { type: 'geojson', data: neCountries })
+  // Land fill — sits over the navy water background
+  map.addLayer({ id: 'geo-land', type: 'fill', source: SOURCE.GEO_COUNTRIES,
+    paint: { 'fill-color': '#060e06', 'fill-opacity': 1 } })
   map.addLayer({ id: LAYER.GEO_COUNTRIES, type: 'line', source: SOURCE.GEO_COUNTRIES,
     paint: { 'line-color': '#1a5c1a', 'line-width': 0.8, 'line-opacity': 0.7 } })
 

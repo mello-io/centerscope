@@ -28,7 +28,7 @@ export default function FooterBar() {
   return (
     <>
       <footer className={styles.footer}>
-        <span className={styles.copy}>© 2026 CenterScope — For educational use only</span>
+        <span className={styles.copy}>© 2026 CenterScope</span>
         <div className={styles.links}>
           <button className={styles.link} onClick={() => setOpen('disclaimer')} type="button">Disclaimer</button>
           <span className={styles.sep}>·</span>
@@ -39,7 +39,7 @@ export default function FooterBar() {
       {open === 'disclaimer' && (
         <Modal title="DISCLAIMER" onClose={() => setOpen(null)}>
           <p>CenterScope displays flight data sourced from publicly available APIs (adsb.lol, OpenAIP, aviationweather.gov).</p>
-          <p>This application is intended for educational and entertainment purposes only. It is <strong>NOT</strong> approved for use in real-world aviation, navigation, flight planning, or any safety-critical application.</p>
+          <p>This application is intended for entertainment purposes only. It is <strong>NOT</strong> approved for use in real-world aviation, navigation, flight planning, or any safety-critical application.</p>
           <p>Flight data may be incomplete, delayed, or inaccurate. Weather data (SIGMET/AIRMET) is provided for awareness only and must not be used for operational flight decisions.</p>
           <p>CenterScope is not affiliated with the FAA, ICAO, EUROCONTROL, or any aviation authority.</p>
         </Modal>

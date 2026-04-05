@@ -64,10 +64,9 @@
   overflow-y: auto;
 }
 
-.dropUp {
-  top: auto;
-  bottom: calc(100% + 4px);
-  max-height: 50vh;
+.compact {
+  max-height: 152px; /* ~4 option rows × 38px */
+  overflow-y: auto;
 }
 
 /* ── Group header ───────────────────────────────────────────── */

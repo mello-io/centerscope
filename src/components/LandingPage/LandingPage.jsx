@@ -50,7 +50,7 @@ export default function LandingPage() {
         <p className={styles.tagline}>Live ATC Radar</p>
         <p className={styles.prompt}>SELECT A REGION TO BEGIN</p>
         <div className={styles.selector}>
-          <RegionSelector dropUp />
+          <RegionSelector compact />
         </div>
       </div>
     </div>

@@ -12,7 +12,7 @@ const GROUPS = REGIONS.reduce((acc, r) => {
   return acc
 }, {})
 
-export default function RegionSelector({ dropUp = false }) {
+export default function RegionSelector({ compact = false }) {
   const selectedRegion = useRadarStore((s) => s.selectedRegion)
   const setRegion      = useRadarStore((s) => s.setRegion)
 
@@ -109,7 +109,7 @@ export default function RegionSelector({ dropUp = false }) {
           ref={listRef}
           role="listbox"
           aria-label="Center ATC regions"
-          className={`${styles.dropdown} ${dropUp ? styles.dropUp : ''}`}
+          className={`${styles.dropdown} ${compact ? styles.compact : ''}`}
           onKeyDown={handleListKey}
         >
           {Object.entries(GROUPS).map(([group, regions]) => (
