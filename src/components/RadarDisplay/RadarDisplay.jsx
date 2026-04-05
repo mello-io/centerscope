@@ -7,6 +7,7 @@ import useRadarStore from '../../store/radarStore'
 import { rangeRings, azimuthLines, circleNM, formatAltitude, msToKnots, formatVerticalRate } from '../../utils/geo'
 import { isEmergency } from '../../utils/squawk'
 import { fetchAirspaces } from '../../services/openaip'
+import navaidsData from '../../data/navaids.json'
 import blankStyle from '../../data/blank-style.json'
 import neCountries from '../../data/geojson/ne_countries.json'
 import neStates from '../../data/geojson/ne_states.json'
@@ -29,6 +30,7 @@ const LAYER = {
   WX_FILL:         'wx-fill',
   WX_BORDER:       'wx-border',
   WX_LABEL:        'wx-label',
+  NAVAID:          'navaid',
   TRAIL:           'aircraft-trail',
   BLIP:            'aircraft-blip',
   BLIP_SELECTED:   'aircraft-blip-selected',
@@ -45,6 +47,7 @@ const SOURCE = {
   AZIMUTH_LINES:   'azimuth-lines',
   AIRSPACE:        'airspace',
   WX:              'wx',
+  NAVAIDS:         'navaids',
   AIRCRAFT:        'aircraft',
   TRAIL:           'aircraft-trail',
   TAG_LEADER:      'aircraft-tag-leader',
@@ -95,6 +98,9 @@ const RadarDisplay = forwardRef(function RadarDisplay(_, ref) {
   const showRangeRings   = useRadarStore((s) => s.showRangeRings)
   const showAirspace     = useRadarStore((s) => s.showAirspace)
   const airspaceFilter   = useRadarStore((s) => s.airspaceFilter)
+  const showNavaids      = useRadarStore((s) => s.showNavaids)
+  const selectNavaid     = useRadarStore((s) => s.selectNavaid)
+  const clearNavaid      = useRadarStore((s) => s.clearNavaid)
   const showWeather      = useRadarStore((s) => s.showWeather)
   const wxFilter         = useRadarStore((s) => s.wxFilter)
   const wxData           = useRadarStore((s) => s.wxData)
@@ -160,6 +166,16 @@ const RadarDisplay = forwardRef(function RadarDisplay(_, ref) {
     map.on('mouseenter', LAYER.BLIP, () => { map.getCanvas().style.cursor = 'crosshair' })
     map.on('mouseleave', LAYER.BLIP, () => { map.getCanvas().style.cursor = '' })
 
+    // Click on navaid → show popover
+    map.on('click', LAYER.NAVAID, (e) => {
+      const props = e.features?.[0]?.properties
+      if (!props) return
+      e.preventDefault()
+      selectNavaid(props)
+    })
+    map.on('mouseenter', LAYER.NAVAID, () => { map.getCanvas().style.cursor = 'pointer' })
+    map.on('mouseleave', LAYER.NAVAID, () => { map.getCanvas().style.cursor = '' })
+
     // Click on WX polygon → show popover
     map.on('click', LAYER.WX_FILL, (e) => {
       const feat = e.features?.[0]
@@ -172,17 +188,19 @@ const RadarDisplay = forwardRef(function RadarDisplay(_, ref) {
 
     // Click on empty radar → deselect all
     map.on('click', (e) => {
-      const blips = map.queryRenderedFeatures(e.point, { layers: [LAYER.BLIP] })
-      const wx    = map.queryRenderedFeatures(e.point, { layers: [LAYER.WX_FILL] })
-      if (!blips.length) clearSelection()
-      if (!wx.length)    clearWx()
+      const blips   = map.queryRenderedFeatures(e.point, { layers: [LAYER.BLIP] })
+      const wx      = map.queryRenderedFeatures(e.point, { layers: [LAYER.WX_FILL] })
+      const navaids = map.queryRenderedFeatures(e.point, { layers: [LAYER.NAVAID] })
+      if (!blips.length)   clearSelection()
+      if (!wx.length)      clearWx()
+      if (!navaids.length) clearNavaid()
     })
 
     mapRef.current = map
     // Update imperative handle after map is created
     if (ref && typeof ref === 'object') ref.current = { current: map }
     return () => { map.remove(); mapRef.current = null }
-  }, [selectAircraft, clearSelection, selectWx, clearWx, ref])
+  }, [selectAircraft, clearSelection, selectWx, clearWx, selectNavaid, clearNavaid, ref])
 
   // ── Region change → fly + reload boundary / rings ──────────
   useEffect(() => {
@@ -306,6 +324,14 @@ const RadarDisplay = forwardRef(function RadarDisplay(_, ref) {
       if (map.getLayer(LAYER.WX_LABEL))  map.setFilter(LAYER.WX_LABEL,  f)
     }
   }, [showWeather, wxFilter])
+
+  // ── Navaids visibility toggle ───────────────────────────────
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !map.isStyleLoaded()) return
+    const vis = showNavaids ? 'visible' : 'none'
+    if (map.getLayer(LAYER.NAVAID)) map.setLayoutProperty(LAYER.NAVAID, 'visibility', vis)
+  }, [showNavaids])
 
   return (
     <div className={styles.wrapper}>
@@ -457,6 +483,56 @@ function addStaticLayers(map) {
     },
     paint: {
       'text-color': WX_BORDER_COLOR,
+      'text-halo-color': '#060e06',
+      'text-halo-width': 1,
+      'text-opacity': 0.9,
+    },
+  })
+
+  // ── Navaids (static, loaded once) ──────────────────────────
+  const navaidFeatures = navaidsData.map((n) => ({
+    type: 'Feature',
+    geometry: { type: 'Point', coordinates: [n.longitude_deg, n.latitude_deg] },
+    properties: {
+      ident:         n.ident,
+      name:          n.name,
+      type:          n.type,
+      frequency_khz: n.frequency_khz,
+      iso_country:   n.iso_country,
+    },
+  }))
+
+  const NAVAID_ICON = ['match', ['get', 'type'],
+    'VOR', '⬡', 'VOR-DME', '⬡', 'VORTAC', '✦',
+    'NDB', '◉', 'DME', '▪',
+    '·',
+  ]
+  const NAVAID_COLOR = ['match', ['get', 'type'],
+    'VOR', '#a0c4a0', 'VOR-DME', '#a0c4a0', 'VORTAC', '#a0c4a0',
+    'NDB', '#c4a0a0',
+    'DME', '#a0a0c4',
+    '#a0c4a0',
+  ]
+
+  map.addSource(SOURCE.NAVAIDS, {
+    type: 'geojson',
+    data: { type: 'FeatureCollection', features: navaidFeatures },
+  })
+
+  map.addLayer({
+    id: LAYER.NAVAID, type: 'symbol', source: SOURCE.NAVAIDS,
+    minzoom: 7,
+    layout: {
+      visibility: 'none',
+      'text-field': ['concat', NAVAID_ICON, '\n', ['get', 'ident']],
+      'text-font': ['Open Sans Regular'],
+      'text-size': 10,
+      'text-anchor': 'center',
+      'text-allow-overlap': false,
+      'text-ignore-placement': false,
+    },
+    paint: {
+      'text-color': NAVAID_COLOR,
       'text-halo-color': '#060e06',
       'text-halo-width': 1,
       'text-opacity': 0.9,

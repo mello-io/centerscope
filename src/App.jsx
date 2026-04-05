@@ -9,6 +9,7 @@ import BottomControls from './components/BottomControls/BottomControls'
 import CallsignSearch from './components/CallsignSearch/CallsignSearch'
 import RecenterButton from './components/RecenterButton/RecenterButton'
 import WxPopover from './components/WxPopover/WxPopover'
+import NavaidPopover from './components/NavaidPopover/NavaidPopover'
 import styles from './App.module.css'
 
 export default function App() {
@@ -25,6 +26,7 @@ export default function App() {
         <SweepLine mapRef={mapRef} />
         <RecenterButton mapRef={mapRef} />
         <WxPopover />
+        <NavaidPopover />
         <FlightDetailPanel />
       </main>
 

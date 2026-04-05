@@ -25,6 +25,10 @@ const useRadarStore = create((set, get) => ({
   showAirspace:    true,
   airspaceFilter:  { A: false, B: true, C: true, D: true, MOA: false, RESTRICTED: false, PROHIBITED: false, WARNING: false },
 
+  // ── Navaids ─────────────────────────────────────────────────
+  showNavaids:   false,
+  selectedNavaid: null,
+
   // ── Weather (SIGMET / AIRMET) ───────────────────────────────
   showWeather:  false,
   wxFilter:     { SIGMET: true, AIRMET: true },
@@ -93,6 +97,9 @@ const useRadarStore = create((set, get) => ({
   toggleAirspaceClass:  (cls) => set((s) => ({
     airspaceFilter: { ...s.airspaceFilter, [cls]: !s.airspaceFilter[cls] },
   })),
+  toggleNavaids:    ()      => set((s) => ({ showNavaids: !s.showNavaids })),
+  selectNavaid:     (n)     => set({ selectedNavaid: n }),
+  clearNavaid:      ()      => set({ selectedNavaid: null }),
   setWxData:        (fc)    => set({ wxData: fc }),
   toggleWeather:    ()      => set((s) => ({ showWeather: !s.showWeather })),
   toggleWxType:     (type)  => set((s) => ({

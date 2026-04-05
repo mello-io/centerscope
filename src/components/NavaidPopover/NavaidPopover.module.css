@@ -1,0 +1,92 @@
+.popover {
+  position: absolute;
+  top: 12px;
+  left: 248px; /* offset from WxPopover (220px + 12px + 16px gap) */
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  border-radius: 3px;
+  width: 210px;
+  z-index: 30;
+  pointer-events: all;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--panel-border);
+}
+
+.icon {
+  font-size: 13px;
+  color: var(--ui-accent);
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.ident {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ui-text);
+  letter-spacing: 0.08em;
+  flex: 1;
+}
+
+.type {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--ui-text-muted);
+  letter-spacing: 0.06em;
+  border: 1px solid var(--panel-border);
+  border-radius: 2px;
+  padding: 1px 4px;
+}
+
+.close {
+  background: none;
+  border: none;
+  color: var(--ui-text-muted);
+  cursor: pointer;
+  font-size: 10px;
+  padding: 0;
+  line-height: 1;
+}
+
+.close:hover { color: var(--ui-text); }
+
+.body {
+  padding: 6px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.name {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--ui-text);
+  letter-spacing: 0.04em;
+  margin-bottom: 2px;
+  text-transform: uppercase;
+}
+
+.row {
+  display: flex;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+}
+
+.rowLabel {
+  color: var(--ui-text-muted);
+  width: 46px;
+  flex-shrink: 0;
+  letter-spacing: 0.08em;
+}
+
+.rowValue {
+  color: var(--ui-text);
+  letter-spacing: 0.04em;
+}
