@@ -23,6 +23,36 @@
   user-select: none;
   white-space: nowrap;
   flex-shrink: 0;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+.wordmark:hover {
+  text-shadow: 0 0 12px rgba(0, 255, 65, 0.5);
+}
+
+.aboutBtn {
+  background: none;
+  border: 1px solid var(--panel-border);
+  border-radius: 50%;
+  width: 20px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-ui);
+  font-size: 10px;
+  font-style: italic;
+  font-weight: 600;
+  color: var(--ui-text-muted);
+  cursor: pointer;
+  flex-shrink: 0;
+  line-height: 1;
+}
+.aboutBtn:hover {
+  border-color: var(--ui-text);
+  color: var(--ui-text);
 }
 
 /* ── Center region label ─────────────────────────────────────── */

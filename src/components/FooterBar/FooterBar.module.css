@@ -1,0 +1,116 @@
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 14px;
+  height: 26px;
+  flex-shrink: 0;
+  border-top: 1px solid var(--panel-border);
+  background: var(--panel-bg);
+}
+
+.copy {
+  font-family: var(--font-ui);
+  font-size: 10px;
+  color: var(--ui-text-muted);
+  letter-spacing: 0.04em;
+}
+
+.links {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.link {
+  background: none;
+  border: none;
+  font-family: var(--font-ui);
+  font-size: 10px;
+  color: var(--ui-text-muted);
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  padding: 0;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.link:hover { color: var(--ui-text); }
+
+.sep {
+  font-size: 10px;
+  color: var(--panel-border);
+}
+
+/* ── Modal ──────────────────────────────────────────────────── */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(6, 14, 6, 0.75);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  backdrop-filter: blur(2px);
+}
+
+.modal {
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  border-radius: 4px;
+  width: min(500px, 92vw);
+  max-height: 80vh;
+  overflow-y: auto;
+  box-shadow: 0 8px 40px rgba(0, 0, 0, 0.6);
+}
+
+.modalHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--panel-border);
+}
+
+.modalTitle {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: var(--ui-text);
+}
+
+.modalClose {
+  background: none;
+  border: none;
+  color: var(--ui-text-muted);
+  cursor: pointer;
+  font-size: 12px;
+  padding: 0;
+}
+.modalClose:hover { color: var(--ui-text); }
+
+.modalBody {
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.modalBody p {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--ui-text);
+  line-height: 1.7;
+  letter-spacing: 0.03em;
+  margin: 0;
+}
+
+.modalBody strong {
+  color: var(--alert);
+}
+
+.modalLink {
+  color: var(--ui-accent);
+  text-decoration: none;
+}
+.modalLink:hover { text-decoration: underline; }

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import useRadarStore from '../../store/radarStore'
 import RegionSelector from '../RegionSelector/RegionSelector'
 import CallsignSearch from '../CallsignSearch/CallsignSearch'
+import AboutModal from '../AboutModal/AboutModal'
 import styles from './Header.module.css'
 
 function utcString() {
@@ -34,7 +35,13 @@ export default function Header({ mapRef }) {
   const lastUpdated    = useRadarStore((s) => s.lastUpdated)
   const isLoading      = useRadarStore((s) => s.isLoading)
   const dataStatus     = useRadarStore((s) => s.dataStatus)
+  const setRegion      = useRadarStore((s) => s.setRegion)
   const clock          = useClock()
+  const [showAbout, setShowAbout] = useState(false)
+
+  function resetToLanding() {
+    setRegion(null)
+  }
 
   const regionLabel = selectedRegion
     ? `${selectedRegion.icaoCode} — ${selectedRegion.name.toUpperCase()}`
@@ -48,8 +55,18 @@ export default function Header({ mapRef }) {
   const displayLabel   = isLoading ? 'SYNC' : label
 
   return (
+    <>
+    {showAbout && <AboutModal onClose={() => setShowAbout(false)} />}
     <header className={styles.header}>
-      <span className={styles.wordmark}>CENTERSCOPE</span>
+      <button
+        className={styles.wordmark}
+        onClick={resetToLanding}
+        title="Return to home"
+        aria-label="CenterScope — return to home"
+        type="button"
+      >
+        CENTERSCOPE
+      </button>
 
       <span className={styles.regionLabel} aria-label="Active region">
         {regionLabel ?? ''}
@@ -67,7 +84,17 @@ export default function Header({ mapRef }) {
         <span className={styles.clock} aria-label="UTC time">{clock}</span>
         <CallsignSearch mapRef={mapRef} />
         <RegionSelector />
+        <button
+          className={styles.aboutBtn}
+          onClick={() => setShowAbout(true)}
+          aria-label="About CenterScope"
+          title="About"
+          type="button"
+        >
+          i
+        </button>
       </div>
     </header>
+    </>
   )
 }
