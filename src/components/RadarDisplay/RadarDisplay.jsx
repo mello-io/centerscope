@@ -178,15 +178,11 @@ const RadarDisplay = forwardRef(function RadarDisplay(_, ref) {
 
   // ── Airspace → load on region change ──────────────────────
   useEffect(() => {
-    console.log('[DBG] airspace effect — map:', !!mapRef.current, 'region:', selectedRegion?.id, 'styleLoaded:', mapRef.current?.isStyleLoaded())
     const map = mapRef.current
     if (!map || !selectedRegion) return
 
     const load = async () => {
-      console.log('[DBG] load() called for', selectedRegion.id)
-      const fc = await fetchAirspaces(selectedRegion.bounds, selectedRegion.id).catch((e) => { console.error('[DBG] fetchAirspaces threw:', e); return null })
-      console.log('[DBG] fc:', fc ? `${fc.features.length} features` : 'null', '| styleLoaded:', map.isStyleLoaded())
-      if (!map.isStyleLoaded()) return
+      const fc = await fetchAirspaces(selectedRegion.bounds, selectedRegion.id).catch(() => null)
 
       if (fc && fc.features.length > 0) {
         console.log(`[Airspace] OpenAIP: ${fc.features.length} features for ${selectedRegion.id}`)
@@ -205,7 +201,7 @@ const RadarDisplay = forwardRef(function RadarDisplay(_, ref) {
       }
     }
 
-    map.isStyleLoaded() ? load() : map.once('load', load)
+    map.isStyleLoaded() ? load() : map.once('idle', load)
   }, [selectedRegion])
 
   // ── Aircraft data update → refresh all aircraft layers ─────
