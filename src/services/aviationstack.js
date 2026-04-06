@@ -7,7 +7,7 @@
  * Call count tracked in sessionStorage; warns at 80 calls.
  */
 
-const BASE_URL = 'https://api.aviationstack.com/v1/flights'
+const BASE_URL = `${import.meta.env.VITE_WORKER_URL}/enrich`
 const QUOTA_KEY = 'centerscope_avstack_calls'
 const QUOTA_WARN = 80
 const QUOTA_MAX  = 100
@@ -20,8 +20,7 @@ const QUOTA_MAX  = 100
  * @returns {Promise<EnrichedFlight|null>}
  */
 export async function enrichFlight(callsign) {
-  const apiKey = import.meta.env.VITE_AVIATIONSTACK_KEY
-  if (!apiKey || !callsign) return null
+  if (!callsign) return null
 
   // Quota guard
   const count = parseInt(sessionStorage.getItem(QUOTA_KEY) ?? '0', 10)
@@ -35,9 +34,7 @@ export async function enrichFlight(callsign) {
 
   try {
     const url = new URL(BASE_URL)
-    url.searchParams.set('access_key',    apiKey)
-    url.searchParams.set('flight_icao',   callsign.trim().toUpperCase())
-    url.searchParams.set('limit',         '1')
+    url.searchParams.set('callsign', callsign.trim().toUpperCase())
 
     const res = await fetch(url.toString(), { signal: AbortSignal.timeout(8_000) })
     if (!res.ok) return null
