@@ -113,6 +113,7 @@ const RadarDisplay = forwardRef(function RadarDisplay(_, ref) {
   const mapContainer    = useRef(null)
   const mapRef          = useRef(null)
   const prevAircraftRef = useRef([])
+  const zoomRef         = useRef(4)
 
   const selectedRegion   = useRadarStore((s) => s.selectedRegion)
   const aircraft         = useRadarStore((s) => s.aircraft)
@@ -259,6 +260,12 @@ const RadarDisplay = forwardRef(function RadarDisplay(_, ref) {
       if (!aptPins.length) clearAirport()
     })
 
+    // Keep zoom ref in sync and redraw leader lines on every zoom step
+    map.on('zoom', () => {
+      zoomRef.current = map.getZoom()
+      updateLeaderLines(map, prevAircraftRef.current, zoomRef.current)
+    })
+
     mapRef.current = map
     // Update imperative handle after map is created
     if (ref && typeof ref === 'object') ref.current = { current: map }
@@ -310,7 +317,7 @@ const RadarDisplay = forwardRef(function RadarDisplay(_, ref) {
   useEffect(() => {
     const map = mapRef.current
     if (!map || !map.isStyleLoaded()) return
-    updateAircraftLayers(map, filteredAircraft, selectedAircraft, positionHistory)
+    updateAircraftLayers(map, filteredAircraft, selectedAircraft, positionHistory, zoomRef.current)
     prevAircraftRef.current = filteredAircraft
   }, [filteredAircraft, selectedAircraft, positionHistory])
 
@@ -318,7 +325,7 @@ const RadarDisplay = forwardRef(function RadarDisplay(_, ref) {
   useEffect(() => {
     const map = mapRef.current
     if (!map || !map.isStyleLoaded()) return
-    updateAircraftLayers(map, prevAircraftRef.current, selectedAircraft, positionHistory)
+    updateAircraftLayers(map, prevAircraftRef.current, selectedAircraft, positionHistory, zoomRef.current)
   }, [selectedAircraft, positionHistory])
 
   // ── Range rings visibility toggle ──────────────────────────
@@ -418,41 +425,46 @@ const RadarDisplay = forwardRef(function RadarDisplay(_, ref) {
   // ── Conflicts → update line + ring sources ──────────────────
   useEffect(() => {
     const map = mapRef.current
-    if (!map || !map.isStyleLoaded()) return
+    if (!map) return
 
-    const lineFeatures = conflicts.map((c) => ({
-      type: 'Feature',
-      geometry: { type: 'LineString', coordinates: [c.posA, c.posB] },
-      properties: { icao24A: c.a, icao24B: c.b, distanceNM: c.distanceNM, vertSepFt: c.vertSepFt },
-    }))
+    const apply = () => {
+      const lineFeatures = conflicts.map((c) => ({
+        type: 'Feature',
+        geometry: { type: 'LineString', coordinates: [c.posA, c.posB] },
+        properties: { icao24A: c.a, icao24B: c.b, distanceNM: c.distanceNM, vertSepFt: c.vertSepFt },
+      }))
 
-    // One ring point per unique conflicting aircraft
-    const conflictingIcaos = new Set(conflicts.flatMap((c) => [c.a, c.b]))
-    const ringFeatures = Array.from(conflictingIcaos).flatMap((icao) => {
-      const conflict = conflicts.find((c) => c.a === icao || c.b === icao)
-      const pos = conflict?.a === icao ? conflict.posA : conflict?.posB
-      if (!pos) return []
-      return [{ type: 'Feature', geometry: { type: 'Point', coordinates: pos }, properties: { icao24: icao } }]
-    })
+      const conflictingIcaos = new Set(conflicts.flatMap((c) => [c.a, c.b]))
+      const ringFeatures = Array.from(conflictingIcaos).flatMap((icao) => {
+        const conflict = conflicts.find((c) => c.a === icao || c.b === icao)
+        const pos = conflict?.a === icao ? conflict.posA : conflict?.posB
+        if (!pos) return []
+        return [{ type: 'Feature', geometry: { type: 'Point', coordinates: pos }, properties: { icao24: icao } }]
+      })
 
-    map.getSource(SOURCE.CONFLICT)?.setData({ type: 'FeatureCollection', features: lineFeatures })
+      map.getSource(SOURCE.CONFLICT)?.setData({ type: 'FeatureCollection', features: lineFeatures })
 
-    const ringFC = { type: 'FeatureCollection', features: ringFeatures }
-    if (!map.getSource('conflict-rings')) {
-      map.addSource('conflict-rings', { type: 'geojson', data: ringFC })
-      map.addLayer({
-        id: LAYER.CONFLICT_RING, type: 'circle', source: 'conflict-rings',
-        paint: {
-          'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, 10, 10, 18],
-          'circle-color': 'transparent',
-          'circle-stroke-color': '#ff9900',
-          'circle-stroke-width': 1.5,
-          'circle-stroke-opacity': 0.8,
-        },
-      }, LAYER.BLIP)   // insert below blip layer so rings sit behind aircraft
-    } else {
-      map.getSource('conflict-rings').setData(ringFC)
+      const ringFC = { type: 'FeatureCollection', features: ringFeatures }
+      if (!map.getSource('conflict-rings')) {
+        map.addSource('conflict-rings', { type: 'geojson', data: ringFC })
+        // Only specify before-layer if BLIP layer already exists
+        const beforeLayer = map.getLayer(LAYER.BLIP) ? LAYER.BLIP : undefined
+        map.addLayer({
+          id: LAYER.CONFLICT_RING, type: 'circle', source: 'conflict-rings',
+          paint: {
+            'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, 10, 10, 18],
+            'circle-color': 'transparent',
+            'circle-stroke-color': '#ff9900',
+            'circle-stroke-width': 1.5,
+            'circle-stroke-opacity': 0.8,
+          },
+        }, beforeLayer)
+      } else {
+        map.getSource('conflict-rings').setData(ringFC)
+      }
     }
+
+    map.isStyleLoaded() ? apply() : map.once('idle', apply)
   }, [conflicts])
 
   return (
@@ -862,7 +874,7 @@ function buildTagText(ac) {
   return `${callsign}\n${alt}  ${spd}\n${hdg}`
 }
 
-function updateAircraftLayers(map, aircraft, selectedAircraft, positionHistory) {
+function updateAircraftLayers(map, aircraft, selectedAircraft, positionHistory, zoom = 4) {
   const selectedId = selectedAircraft?.icao24 ?? null
 
   // ── Main aircraft GeoJSON source ─────────────────────────
@@ -907,14 +919,28 @@ function updateAircraftLayers(map, aircraft, selectedAircraft, positionHistory) 
   }
   map.getSource(SOURCE.TRAIL)?.setData({ type: 'FeatureCollection', features: trailFeatures })
 
-  // ── Tag leader lines ──────────────────────────────────────
+  updateLeaderLines(map, aircraft, zoom)
+}
+
+// ── Tag leader lines — zoom-aware ─────────────────────────────
+// TAG_OFFSET = [14, -22] px. Leader ends at ~45% of that offset
+// so the line points into the tag without overshooting it.
+
+function updateLeaderLines(map, aircraft, zoom) {
   const leaderFeatures = aircraft.map((ac) => {
-    // Leader line from blip to where the tag sits (fixed pixel offset projected back to lng/lat)
-    // We approximate using a short bearing/distance offset
-    const destPx = [ac.lon + 0.12, ac.lat + 0.06]
+    // Convert pixel offset to geographic degrees at this zoom + latitude
+    const cosLat = Math.cos(ac.lat * Math.PI / 180)
+    const metersPerPixel = 156543.03392 * cosLat / Math.pow(2, zoom)
+    const dLonPerPx = metersPerPixel / (111320 * cosLat)
+    const dLatPerPx = metersPerPixel / 111320
+
+    const SCALE = 0.45   // end the line 45% of the way to the tag
+    const dLon =  TAG_OFFSET[0] * SCALE * dLonPerPx
+    const dLat = -TAG_OFFSET[1] * SCALE * dLatPerPx  // screen-y is inverted vs geo-lat
+
     return {
       type: 'Feature',
-      geometry: { type: 'LineString', coordinates: [[ac.lon, ac.lat], destPx] },
+      geometry: { type: 'LineString', coordinates: [[ac.lon, ac.lat], [ac.lon + dLon, ac.lat + dLat]] },
       properties: {},
     }
   })

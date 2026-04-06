@@ -34,7 +34,9 @@ export function useAircraftPolling() {
         const aircraft = await fetchAircraft(selectedRegion.bounds)
         if (!isMountedRef.current) return
         setAircraft(aircraft)           // sets dataStatus internally (live / no-traffic)
-        setConflicts(detectConflicts(aircraft))
+        // Run detection only on airborne aircraft — ground traffic excluded
+        const airborne = aircraft.filter((a) => !a.onGround)
+        setConflicts(detectConflicts(airborne))
         setLastUpdated(Date.now())
         backoffMs = POLL_INTERVAL_MS
       } catch (err) {
