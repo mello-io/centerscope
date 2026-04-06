@@ -31,6 +31,8 @@ const LAYER = {
   WX_BORDER:       'wx-border',
   WX_LABEL:        'wx-label',
   NAVAID:          'navaid',
+  AIRPORT_DOT:     'airport-dot',
+  AIRPORT_LABEL:   'airport-label',
   TRAIL:           'aircraft-trail',
   BLIP:            'aircraft-blip',
   BLIP_SELECTED:   'aircraft-blip-selected',
@@ -48,12 +50,32 @@ const SOURCE = {
   AIRSPACE:        'airspace',
   WX:              'wx',
   NAVAIDS:         'navaids',
+  AIRPORTS:        'airports',
   AIRCRAFT:        'aircraft',
   TRAIL:           'aircraft-trail',
   TAG_LEADER:      'aircraft-tag-leader',
 }
 
 const TRACON_RADIUS_NM = 30
+
+// Pre-convert airports to GeoJSON once at module load
+const AIRPORTS_FC = {
+  type: 'FeatureCollection',
+  features: airports
+    .filter((a) => a.type === 'large_airport' || a.type === 'medium_airport')
+    .map((a, i) => ({
+      type: 'Feature',
+      id: i,
+      geometry: { type: 'Point', coordinates: [a.longitude_deg, a.latitude_deg] },
+      properties: {
+        ident:         a.ident,
+        name:          a.name,
+        type:          a.type,
+        latitude_deg:  a.latitude_deg,
+        longitude_deg: a.longitude_deg,
+      },
+    })),
+}
 
 // Triangle blip icon — drawn once into a canvas and registered as a MapLibre image
 const BLIP_SIZE = 14
@@ -98,9 +120,13 @@ const RadarDisplay = forwardRef(function RadarDisplay(_, ref) {
   const showRangeRings   = useRadarStore((s) => s.showRangeRings)
   const showAirspace     = useRadarStore((s) => s.showAirspace)
   const airspaceFilter   = useRadarStore((s) => s.airspaceFilter)
-  const showNavaids      = useRadarStore((s) => s.showNavaids)
-  const selectNavaid     = useRadarStore((s) => s.selectNavaid)
-  const clearNavaid      = useRadarStore((s) => s.clearNavaid)
+  const showNavaids          = useRadarStore((s) => s.showNavaids)
+  const selectNavaid         = useRadarStore((s) => s.selectNavaid)
+  const clearNavaid          = useRadarStore((s) => s.clearNavaid)
+  const showAirports         = useRadarStore((s) => s.showAirports)
+  const selectAirport        = useRadarStore((s) => s.selectAirport)
+  const clearAirport         = useRadarStore((s) => s.clearAirport)
+  const airportCategories    = useRadarStore((s) => s.airportCategories)
   const showWeather      = useRadarStore((s) => s.showWeather)
   const wxFilter         = useRadarStore((s) => s.wxFilter)
   const wxData           = useRadarStore((s) => s.wxData)
@@ -186,21 +212,43 @@ const RadarDisplay = forwardRef(function RadarDisplay(_, ref) {
     map.on('mouseenter', LAYER.WX_FILL, () => { map.getCanvas().style.cursor = 'pointer' })
     map.on('mouseleave', LAYER.WX_FILL, () => { map.getCanvas().style.cursor = '' })
 
+    // Click on airport pin → open airport panel
+    const onAirportClick = (e) => {
+      const props = e.features?.[0]?.properties
+      if (!props) return
+      e.preventDefault()
+      selectAirport({
+        ident:         props.ident,
+        name:          props.name,
+        type:          props.type,
+        latitude_deg:  props.latitude_deg,
+        longitude_deg: props.longitude_deg,
+      })
+    }
+    map.on('click', LAYER.AIRPORT_DOT,            onAirportClick)
+    map.on('click', LAYER.AIRPORT_DOT + '-medium', onAirportClick)
+    map.on('mouseenter', LAYER.AIRPORT_DOT,            () => { map.getCanvas().style.cursor = 'pointer' })
+    map.on('mouseleave', LAYER.AIRPORT_DOT,            () => { map.getCanvas().style.cursor = '' })
+    map.on('mouseenter', LAYER.AIRPORT_DOT + '-medium', () => { map.getCanvas().style.cursor = 'pointer' })
+    map.on('mouseleave', LAYER.AIRPORT_DOT + '-medium', () => { map.getCanvas().style.cursor = '' })
+
     // Click on empty radar → deselect all
     map.on('click', (e) => {
-      const blips   = map.queryRenderedFeatures(e.point, { layers: [LAYER.BLIP] })
-      const wx      = map.queryRenderedFeatures(e.point, { layers: [LAYER.WX_FILL] })
-      const navaids = map.queryRenderedFeatures(e.point, { layers: [LAYER.NAVAID] })
+      const blips    = map.queryRenderedFeatures(e.point, { layers: [LAYER.BLIP] })
+      const wx       = map.queryRenderedFeatures(e.point, { layers: [LAYER.WX_FILL] })
+      const navaids  = map.queryRenderedFeatures(e.point, { layers: [LAYER.NAVAID] })
+      const aptPins  = map.queryRenderedFeatures(e.point, { layers: [LAYER.AIRPORT_DOT, LAYER.AIRPORT_DOT + '-medium'] })
       if (!blips.length)   clearSelection()
       if (!wx.length)      clearWx()
       if (!navaids.length) clearNavaid()
+      if (!aptPins.length) clearAirport()
     })
 
     mapRef.current = map
     // Update imperative handle after map is created
     if (ref && typeof ref === 'object') ref.current = { current: map }
     return () => { map.remove(); mapRef.current = null }
-  }, [selectAircraft, clearSelection, selectWx, clearWx, selectNavaid, clearNavaid, ref])
+  }, [selectAircraft, clearSelection, selectWx, clearWx, selectNavaid, clearNavaid, selectAirport, clearAirport, ref])
 
   // ── Region change → fly + reload boundary / rings ──────────
   useEffect(() => {
@@ -332,6 +380,25 @@ const RadarDisplay = forwardRef(function RadarDisplay(_, ref) {
     const vis = showNavaids ? 'visible' : 'none'
     if (map.getLayer(LAYER.NAVAID)) map.setLayoutProperty(LAYER.NAVAID, 'visibility', vis)
   }, [showNavaids])
+
+  // ── Airports visibility toggle ──────────────────────────────
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !map.isStyleLoaded()) return
+    const vis = showAirports ? 'visible' : 'none'
+    const aptLayers = [LAYER.AIRPORT_DOT, LAYER.AIRPORT_DOT + '-medium', LAYER.AIRPORT_LABEL]
+    aptLayers.forEach((id) => { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', vis) })
+  }, [showAirports])
+
+  // ── Airport categories → update feature state for pin colours
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !map.isStyleLoaded()) return
+    AIRPORTS_FC.features.forEach((f) => {
+      const cat = airportCategories[f.properties.ident]
+      if (cat) map.setFeatureState({ source: SOURCE.AIRPORTS, id: f.id }, { flightCategory: cat })
+    })
+  }, [airportCategories])
 
   return (
     <div className={styles.wrapper}>
@@ -539,6 +606,70 @@ function addStaticLayers(map) {
       'text-halo-color': '#060e06',
       'text-halo-width': 1,
       'text-opacity': 0.9,
+    },
+  })
+
+  // ── Airports (static, loaded once) ────────────────────────
+  map.addSource(SOURCE.AIRPORTS, { type: 'geojson', data: AIRPORTS_FC, generateId: false })
+
+  // Large airports: zoom ≥ 5 | medium airports: zoom ≥ 7
+  map.addLayer({
+    id: LAYER.AIRPORT_DOT, type: 'circle', source: SOURCE.AIRPORTS,
+    minzoom: 5,
+    filter: ['==', ['get', 'type'], 'large_airport'],
+    paint: {
+      'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, 3, 10, 5],
+      'circle-color': [
+        'case',
+        ['==', ['feature-state', 'flightCategory'], 'LIFR'], '#ff66ff',
+        ['==', ['feature-state', 'flightCategory'], 'IFR'],  '#ff4444',
+        ['==', ['feature-state', 'flightCategory'], 'MVFR'], '#4da6ff',
+        ['==', ['feature-state', 'flightCategory'], 'VFR'],  '#00ff41',
+        '#4d7a4d',
+      ],
+      'circle-opacity': 0.85,
+      'circle-stroke-color': '#060e06',
+      'circle-stroke-width': 0.8,
+    },
+  })
+
+  // Medium airports layer (separate minzoom)
+  map.addLayer({
+    id: LAYER.AIRPORT_DOT + '-medium', type: 'circle', source: SOURCE.AIRPORTS,
+    minzoom: 7,
+    filter: ['==', ['get', 'type'], 'medium_airport'],
+    paint: {
+      'circle-radius': ['interpolate', ['linear'], ['zoom'], 7, 2.5, 10, 4],
+      'circle-color': [
+        'case',
+        ['==', ['feature-state', 'flightCategory'], 'LIFR'], '#ff66ff',
+        ['==', ['feature-state', 'flightCategory'], 'IFR'],  '#ff4444',
+        ['==', ['feature-state', 'flightCategory'], 'MVFR'], '#4da6ff',
+        ['==', ['feature-state', 'flightCategory'], 'VFR'],  '#00ff41',
+        '#4d7a4d',
+      ],
+      'circle-opacity': 0.7,
+      'circle-stroke-color': '#060e06',
+      'circle-stroke-width': 0.6,
+    },
+  })
+
+  map.addLayer({
+    id: LAYER.AIRPORT_LABEL, type: 'symbol', source: SOURCE.AIRPORTS,
+    minzoom: 7,
+    layout: {
+      'text-field': ['get', 'ident'],
+      'text-font': ['Open Sans Regular'],
+      'text-size': 9,
+      'text-anchor': 'top',
+      'text-offset': [0, 0.6],
+      'text-allow-overlap': false,
+    },
+    paint: {
+      'text-color': '#4d7a4d',
+      'text-halo-color': '#060e06',
+      'text-halo-width': 1,
+      'text-opacity': 0.8,
     },
   })
 

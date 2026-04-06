@@ -10,6 +10,7 @@ import BottomControls from './components/BottomControls/BottomControls'
 import RecenterButton from './components/RecenterButton/RecenterButton'
 import WxPopover from './components/WxPopover/WxPopover'
 import NavaidPopover from './components/NavaidPopover/NavaidPopover'
+import AirportPanel from './components/AirportPanel/AirportPanel'
 import LandingPage from './components/LandingPage/LandingPage'
 import FooterBar from './components/FooterBar/FooterBar'
 import styles from './App.module.css'
@@ -34,6 +35,7 @@ export default function App() {
         <RecenterButton mapRef={mapRef} />
         <WxPopover />
         <NavaidPopover />
+        <AirportPanel />
         <FlightDetailPanel />
       </main>
 

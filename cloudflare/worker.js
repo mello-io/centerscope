@@ -100,6 +100,28 @@ export default {
       })
     }
 
+    // METAR — single airport
+    if (url.pathname === '/wx/metar') {
+      const id = url.searchParams.get('id') ?? ''
+      const res  = await fetch(`https://aviationweather.gov/api/data/metar?ids=${id}&format=json`, { headers: UA })
+      const body = await res.text()
+      return new Response(body, {
+        status: res.status,
+        headers: { ...CORS, 'Content-Type': 'application/json' },
+      })
+    }
+
+    // TAF — single airport
+    if (url.pathname === '/wx/taf') {
+      const id = url.searchParams.get('id') ?? ''
+      const res  = await fetch(`https://aviationweather.gov/api/data/taf?ids=${id}&format=json`, { headers: UA })
+      const body = await res.text()
+      return new Response(body, {
+        status: res.status,
+        headers: { ...CORS, 'Content-Type': 'application/json' },
+      })
+    }
+
     // Weather — SIGMET
     if (url.pathname === '/wx/sigmet') {
       const res  = await fetch('https://aviationweather.gov/api/data/sigmet?format=geojson', { headers: UA })

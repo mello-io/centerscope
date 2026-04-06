@@ -64,6 +64,13 @@
   --wx-wind:        #ffaa0033;
   --wx-wind-b:      #ffaa00;
 
+  /* ── Airport / Weather Category ─────────────────────────── */
+  --wx-vfr:        #00ff41;   /* VFR  — reuses --blip-center */
+  --wx-mvfr:       #4da6ff;   /* MVFR — light blue */
+  --wx-ifr:        #ff4444;   /* IFR  — reuses --alert */
+  --wx-lifr:       #ff66ff;   /* LIFR — magenta */
+  --airport-pin:   #4d7a4d;   /* default airport dot — muted green */
+
   /* ── Alert / Emergency ───────────────────────────────────── */
   --alert:         #ff4444;   /* emergency squawk (7500/7600/7700) */
 

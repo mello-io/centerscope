@@ -37,6 +37,7 @@ export default function BottomControls() {
   const lastUpdated        = useRadarStore((s) => s.lastUpdated)
   const showAirspace        = useRadarStore((s) => s.showAirspace)
   const airspaceFilter      = useRadarStore((s) => s.airspaceFilter)
+  const showAirports        = useRadarStore((s) => s.showAirports)
   const showNavaids         = useRadarStore((s) => s.showNavaids)
   const showWeather         = useRadarStore((s) => s.showWeather)
   const wxFilter            = useRadarStore((s) => s.wxFilter)
@@ -45,6 +46,7 @@ export default function BottomControls() {
   const setAltitudeFilter   = useRadarStore((s) => s.setAltitudeFilter)
   const toggleAirspace      = useRadarStore((s) => s.toggleAirspace)
   const toggleAirspaceClass = useRadarStore((s) => s.toggleAirspaceClass)
+  const toggleAirports      = useRadarStore((s) => s.toggleAirports)
   const toggleNavaids       = useRadarStore((s) => s.toggleNavaids)
   const toggleWeather       = useRadarStore((s) => s.toggleWeather)
   const toggleWxType        = useRadarStore((s) => s.toggleWxType)
@@ -125,6 +127,17 @@ export default function BottomControls() {
           type="button"
         >
           AIRSPACE
+        </button>
+
+        {/* Airport toggle */}
+        <button
+          className={`${styles.btn} ${showAirports ? styles.active : ''}`}
+          onClick={toggleAirports}
+          aria-pressed={showAirports}
+          aria-label="Toggle airport pins"
+          type="button"
+        >
+          APT
         </button>
 
         {/* Navaid toggle */}

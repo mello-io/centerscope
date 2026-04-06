@@ -25,6 +25,11 @@ const useRadarStore = create((set, get) => ({
   showAirspace:    true,
   airspaceFilter:  { A: false, B: true, C: true, D: true, MOA: false, RESTRICTED: false, PROHIBITED: false, WARNING: false },
 
+  // ── Airports ─────────────────────────────────────────────────
+  showAirports:      true,
+  selectedAirport:   null,
+  airportCategories: {},   // { [icao]: 'VFR' | 'MVFR' | 'IFR' | 'LIFR' }
+
   // ── Navaids ─────────────────────────────────────────────────
   showNavaids:   false,
   selectedNavaid: null,
@@ -81,7 +86,7 @@ const useRadarStore = create((set, get) => ({
       }
     }),
 
-  selectAircraft:   (aircraft) => set({ selectedAircraft: aircraft }),
+  selectAircraft:   (aircraft) => set({ selectedAircraft: aircraft, selectedAirport: null }),
   clearSelection:   ()         => set({ selectedAircraft: null }),
   setLoading:       (v)        => set({ isLoading: v }),
   setLastUpdated:   (ts)       => set({ lastUpdated: ts }),
@@ -96,6 +101,12 @@ const useRadarStore = create((set, get) => ({
   toggleAirspace:       ()    => set((s) => ({ showAirspace: !s.showAirspace })),
   toggleAirspaceClass:  (cls) => set((s) => ({
     airspaceFilter: { ...s.airspaceFilter, [cls]: !s.airspaceFilter[cls] },
+  })),
+  toggleAirports:       ()           => set((s) => ({ showAirports: !s.showAirports })),
+  selectAirport:        (airport)    => set({ selectedAirport: airport, selectedAircraft: null }),
+  clearAirport:         ()           => set({ selectedAirport: null }),
+  setAirportCategory:   (icao, cat)  => set((s) => ({
+    airportCategories: { ...s.airportCategories, [icao]: cat },
   })),
   toggleNavaids:    ()      => set((s) => ({ showNavaids: !s.showNavaids })),
   selectNavaid:     (n)     => set({ selectedNavaid: n }),
