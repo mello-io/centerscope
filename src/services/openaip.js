@@ -6,7 +6,7 @@
  * Responses cached in sessionStorage per region (cache key v2 to bust old B/C/D-only cache).
  */
 
-const BASE_URL    = 'https://api.core.openaip.net/api/airspaces'
+const BASE_URL    = `${import.meta.env.VITE_WORKER_URL}/airspace`
 const CACHE_PREFIX = 'centerscope_openaip_v3_'
 
 // OpenAIP returns icaoClass as an integer — map to letter
@@ -41,8 +41,7 @@ function getAirspaceType(item) {
  * @returns {Promise<GeoJSON.FeatureCollection|null>}
  */
 export async function fetchAirspaces(bounds, regionId) {
-  const key = import.meta.env.VITE_OPENAIP_KEY
-  if (!key) return null
+  if (!import.meta.env.VITE_WORKER_URL) return null
 
   const cacheKey = `${CACHE_PREFIX}${regionId}`
   const cached = sessionStorage.getItem(cacheKey)
@@ -57,7 +56,6 @@ export async function fetchAirspaces(bounds, regionId) {
   url.searchParams.set('page',  '1')
 
   const res = await fetch(url.toString(), {
-    headers: { 'x-openaip-api-key': key },
     signal: AbortSignal.timeout(10_000),
   })
 
