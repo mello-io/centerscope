@@ -9,6 +9,7 @@ export default function FlightDetailPanel() {
   const selectedAircraft = useRadarStore((s) => s.selectedAircraft)
   const lastUpdated      = useRadarStore((s) => s.lastUpdated)
   const clearSelection   = useRadarStore((s) => s.clearSelection)
+  const conflicts        = useRadarStore((s) => s.conflicts)
   const panelRef         = useRef(null)
 
   const [enriched, setEnriched] = useState(null)
@@ -44,6 +45,7 @@ export default function FlightDetailPanel() {
 
   const ac        = selectedAircraft
   const emergency = isEmergency(ac.squawk)
+  const conflict  = conflicts.find((c) => c.a === ac.icao24 || c.b === ac.icao24) ?? null
   const sqLabel   = getSquawkLabel(ac.squawk)
 
   const alt   = formatAltitude(ac.baroAltitude) ?? '—'
@@ -79,6 +81,16 @@ export default function FlightDetailPanel() {
       {emergency && (
         <div className={`${styles.emergencyBanner} emergency-flash`} role="alert">
           ⚠ EMERGENCY — {sqLabel}
+        </div>
+      )}
+
+      {/* Proximity alert banner */}
+      {conflict && !emergency && (
+        <div className={styles.conflictBanner} role="alert">
+          ⚠ PROXIMITY ALERT
+          <span className={styles.conflictSep}>
+            SEP: {conflict.distanceNM} NM / {conflict.vertSepFt} FT
+          </span>
         </div>
       )}
 

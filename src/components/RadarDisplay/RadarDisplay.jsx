@@ -31,6 +31,8 @@ const LAYER = {
   WX_BORDER:       'wx-border',
   WX_LABEL:        'wx-label',
   NAVAID:          'navaid',
+  CONFLICT_LINE:   'conflict-line',
+  CONFLICT_RING:   'conflict-ring',
   AIRPORT_DOT:     'airport-dot',
   AIRPORT_LABEL:   'airport-label',
   TRAIL:           'aircraft-trail',
@@ -51,6 +53,7 @@ const SOURCE = {
   WX:              'wx',
   NAVAIDS:         'navaids',
   AIRPORTS:        'airports',
+  CONFLICT:        'conflict',
   AIRCRAFT:        'aircraft',
   TRAIL:           'aircraft-trail',
   TAG_LEADER:      'aircraft-tag-leader',
@@ -127,6 +130,7 @@ const RadarDisplay = forwardRef(function RadarDisplay(_, ref) {
   const selectAirport        = useRadarStore((s) => s.selectAirport)
   const clearAirport         = useRadarStore((s) => s.clearAirport)
   const airportCategories    = useRadarStore((s) => s.airportCategories)
+  const conflicts            = useRadarStore((s) => s.conflicts)
   const showWeather      = useRadarStore((s) => s.showWeather)
   const wxFilter         = useRadarStore((s) => s.wxFilter)
   const wxData           = useRadarStore((s) => s.wxData)
@@ -212,6 +216,17 @@ const RadarDisplay = forwardRef(function RadarDisplay(_, ref) {
     map.on('mouseenter', LAYER.WX_FILL, () => { map.getCanvas().style.cursor = 'pointer' })
     map.on('mouseleave', LAYER.WX_FILL, () => { map.getCanvas().style.cursor = '' })
 
+    // Click on conflict line → select aircraft A from the pair
+    map.on('click', LAYER.CONFLICT_LINE, (e) => {
+      const props = e.features?.[0]?.properties
+      if (!props) return
+      e.preventDefault()
+      const ac = useRadarStore.getState().aircraft.find((a) => a.icao24 === props.icao24A)
+      if (ac) selectAircraft(ac)
+    })
+    map.on('mouseenter', LAYER.CONFLICT_LINE, () => { map.getCanvas().style.cursor = 'pointer' })
+    map.on('mouseleave', LAYER.CONFLICT_LINE, () => { map.getCanvas().style.cursor = '' })
+
     // Click on airport pin → open airport panel
     const onAirportClick = (e) => {
       const props = e.features?.[0]?.properties
@@ -234,7 +249,7 @@ const RadarDisplay = forwardRef(function RadarDisplay(_, ref) {
 
     // Click on empty radar → deselect all
     map.on('click', (e) => {
-      const blips    = map.queryRenderedFeatures(e.point, { layers: [LAYER.BLIP] })
+      const blips    = map.queryRenderedFeatures(e.point, { layers: [LAYER.BLIP, LAYER.CONFLICT_LINE] })
       const wx       = map.queryRenderedFeatures(e.point, { layers: [LAYER.WX_FILL] })
       const navaids  = map.queryRenderedFeatures(e.point, { layers: [LAYER.NAVAID] })
       const aptPins  = map.queryRenderedFeatures(e.point, { layers: [LAYER.AIRPORT_DOT, LAYER.AIRPORT_DOT + '-medium'] })
@@ -399,6 +414,46 @@ const RadarDisplay = forwardRef(function RadarDisplay(_, ref) {
       if (cat) map.setFeatureState({ source: SOURCE.AIRPORTS, id: f.id }, { flightCategory: cat })
     })
   }, [airportCategories])
+
+  // ── Conflicts → update line + ring sources ──────────────────
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !map.isStyleLoaded()) return
+
+    const lineFeatures = conflicts.map((c) => ({
+      type: 'Feature',
+      geometry: { type: 'LineString', coordinates: [c.posA, c.posB] },
+      properties: { icao24A: c.a, icao24B: c.b, distanceNM: c.distanceNM, vertSepFt: c.vertSepFt },
+    }))
+
+    // One ring point per unique conflicting aircraft
+    const conflictingIcaos = new Set(conflicts.flatMap((c) => [c.a, c.b]))
+    const ringFeatures = Array.from(conflictingIcaos).flatMap((icao) => {
+      const conflict = conflicts.find((c) => c.a === icao || c.b === icao)
+      const pos = conflict?.a === icao ? conflict.posA : conflict?.posB
+      if (!pos) return []
+      return [{ type: 'Feature', geometry: { type: 'Point', coordinates: pos }, properties: { icao24: icao } }]
+    })
+
+    map.getSource(SOURCE.CONFLICT)?.setData({ type: 'FeatureCollection', features: lineFeatures })
+
+    const ringFC = { type: 'FeatureCollection', features: ringFeatures }
+    if (!map.getSource('conflict-rings')) {
+      map.addSource('conflict-rings', { type: 'geojson', data: ringFC })
+      map.addLayer({
+        id: LAYER.CONFLICT_RING, type: 'circle', source: 'conflict-rings',
+        paint: {
+          'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, 10, 10, 18],
+          'circle-color': 'transparent',
+          'circle-stroke-color': '#ff9900',
+          'circle-stroke-width': 1.5,
+          'circle-stroke-opacity': 0.8,
+        },
+      }, LAYER.BLIP)   // insert below blip layer so rings sit behind aircraft
+    } else {
+      map.getSource('conflict-rings').setData(ringFC)
+    }
+  }, [conflicts])
 
   return (
     <div className={styles.wrapper}>
@@ -618,18 +673,18 @@ function addStaticLayers(map) {
     minzoom: 5,
     filter: ['==', ['get', 'type'], 'large_airport'],
     paint: {
-      'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, 3, 10, 5],
+      'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, 5, 10, 8],
       'circle-color': [
         'case',
         ['==', ['feature-state', 'flightCategory'], 'LIFR'], '#ff66ff',
         ['==', ['feature-state', 'flightCategory'], 'IFR'],  '#ff4444',
         ['==', ['feature-state', 'flightCategory'], 'MVFR'], '#4da6ff',
         ['==', ['feature-state', 'flightCategory'], 'VFR'],  '#00ff41',
-        '#4d7a4d',
+        '#ff6a00',
       ],
-      'circle-opacity': 0.85,
-      'circle-stroke-color': '#060e06',
-      'circle-stroke-width': 0.8,
+      'circle-opacity': 1,
+      'circle-stroke-color': '#ff6a00',
+      'circle-stroke-width': 1,
     },
   })
 
@@ -639,18 +694,18 @@ function addStaticLayers(map) {
     minzoom: 7,
     filter: ['==', ['get', 'type'], 'medium_airport'],
     paint: {
-      'circle-radius': ['interpolate', ['linear'], ['zoom'], 7, 2.5, 10, 4],
+      'circle-radius': ['interpolate', ['linear'], ['zoom'], 7, 4, 10, 6],
       'circle-color': [
         'case',
         ['==', ['feature-state', 'flightCategory'], 'LIFR'], '#ff66ff',
         ['==', ['feature-state', 'flightCategory'], 'IFR'],  '#ff4444',
         ['==', ['feature-state', 'flightCategory'], 'MVFR'], '#4da6ff',
         ['==', ['feature-state', 'flightCategory'], 'VFR'],  '#00ff41',
-        '#4d7a4d',
+        '#2d6b2d',
       ],
-      'circle-opacity': 0.7,
-      'circle-stroke-color': '#060e06',
-      'circle-stroke-width': 0.6,
+      'circle-opacity': 1,
+      'circle-stroke-color': '#00ff41',
+      'circle-stroke-width': 0.8,
     },
   })
 
@@ -666,12 +721,29 @@ function addStaticLayers(map) {
       'text-allow-overlap': false,
     },
     paint: {
-      'text-color': '#4d7a4d',
+      'text-color': '#ff6a00',
       'text-halo-color': '#060e06',
       'text-halo-width': 1,
       'text-opacity': 0.8,
     },
   })
+
+  // ── Conflict lines + rings ─────────────────────────────────
+  map.addSource(SOURCE.CONFLICT, { type: 'geojson', data: emptyFC })
+
+  map.addLayer({
+    id: LAYER.CONFLICT_LINE, type: 'line', source: SOURCE.CONFLICT,
+    layout: { 'line-cap': 'round' },
+    paint: {
+      'line-color': '#ff4444',
+      'line-width': 1.5,
+      'line-opacity': 0.7,
+      'line-dasharray': [4, 3],
+    },
+  })
+
+  // Conflict ring source is created dynamically on first conflict update
+  // LAYER.CONFLICT_RING is added lazily so we don't need a placeholder here
 
   map.addSource(SOURCE.RANGE_RINGS, { type: 'geojson', data: emptyFC })
   map.addLayer({ id: LAYER.RANGE_RINGS, type: 'line', source: SOURCE.RANGE_RINGS,

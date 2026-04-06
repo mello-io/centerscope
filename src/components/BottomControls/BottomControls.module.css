@@ -101,6 +101,15 @@
 /* ── Spacer ─────────────────────────────────────────────────── */
 .spacer { flex: 1; }
 
+/* ── Conflict indicator ─────────────────────────────────────── */
+.conflict {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  color: #ff9900;
+  letter-spacing: 0.06em;
+}
+
 /* ── Stats ──────────────────────────────────────────────────── */
 .stat {
   font-family: var(--font-mono);

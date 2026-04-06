@@ -34,6 +34,28 @@
   flex-shrink: 0;
 }
 
+/* ── Conflict / proximity alert banner ─────────────────────── */
+.conflictBanner {
+  padding: 7px 12px;
+  background: #332200;
+  border-bottom: 1px solid #ff9900;
+  color: #ff9900;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.conflictSep {
+  font-size: 10px;
+  opacity: 0.8;
+  letter-spacing: 0.04em;
+}
+
 /* ── Header row ─────────────────────────────────────────────── */
 .header {
   display: flex;

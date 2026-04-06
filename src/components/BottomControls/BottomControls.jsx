@@ -51,6 +51,7 @@ export default function BottomControls() {
   const toggleWeather       = useRadarStore((s) => s.toggleWeather)
   const toggleWxType        = useRadarStore((s) => s.toggleWxType)
 
+  const conflicts = useRadarStore((s) => s.conflicts)
   const count  = aircraft.length
   const updStr = lastUpdated
     ? 'UPD ' + new Date(lastUpdated).toISOString().substring(11, 19) + 'Z'
@@ -175,6 +176,13 @@ export default function BottomControls() {
         </select>
 
         <div className={styles.spacer} />
+
+        {/* Conflict indicator — only shown when active */}
+        {conflicts.length > 0 && (
+          <span className={styles.conflict} aria-live="polite">
+            ⚠ {conflicts.length} CONFLICT{conflicts.length > 1 ? 'S' : ''}
+          </span>
+        )}
 
         {/* Aircraft count */}
         <span className={styles.stat} aria-label={`${count} aircraft in view`}>

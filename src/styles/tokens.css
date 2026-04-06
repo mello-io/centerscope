@@ -69,7 +69,7 @@
   --wx-mvfr:       #4da6ff;   /* MVFR — light blue */
   --wx-ifr:        #ff4444;   /* IFR  — reuses --alert */
   --wx-lifr:       #ff66ff;   /* LIFR — magenta */
-  --airport-pin:   #4d7a4d;   /* default airport dot — muted green */
+  --airport-pin:   #ff6a00;   /* default airport dot — neon orange */
 
   /* ── Alert / Emergency ───────────────────────────────────── */
   --alert:         #ff4444;   /* emergency squawk (7500/7600/7700) */

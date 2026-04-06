@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { fetchAircraft } from '../services/opensky'
+import { detectConflicts } from '../utils/conflict'
 import useRadarStore from '../store/radarStore'
 
 const POLL_INTERVAL_MS      = 12_000
@@ -8,6 +9,7 @@ const RATE_LIMIT_BACKOFF_MS = 30_000
 export function useAircraftPolling() {
   const selectedRegion = useRadarStore((s) => s.selectedRegion)
   const setAircraft    = useRadarStore((s) => s.setAircraft)
+  const setConflicts   = useRadarStore((s) => s.setConflicts)
   const setLoading     = useRadarStore((s) => s.setLoading)
   const setLastUpdated = useRadarStore((s) => s.setLastUpdated)
   const setDataStatus  = useRadarStore((s) => s.setDataStatus)
@@ -32,6 +34,7 @@ export function useAircraftPolling() {
         const aircraft = await fetchAircraft(selectedRegion.bounds)
         if (!isMountedRef.current) return
         setAircraft(aircraft)           // sets dataStatus internally (live / no-traffic)
+        setConflicts(detectConflicts(aircraft))
         setLastUpdated(Date.now())
         backoffMs = POLL_INTERVAL_MS
       } catch (err) {
@@ -56,5 +59,5 @@ export function useAircraftPolling() {
     poll()
 
     return () => clearTimeout(timerRef.current)
-  }, [selectedRegion, setAircraft, setLoading, setLastUpdated, setDataStatus])
+  }, [selectedRegion, setAircraft, setConflicts, setLoading, setLastUpdated, setDataStatus])
 }

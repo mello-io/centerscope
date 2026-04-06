@@ -25,6 +25,9 @@ const useRadarStore = create((set, get) => ({
   showAirspace:    true,
   airspaceFilter:  { A: false, B: true, C: true, D: true, MOA: false, RESTRICTED: false, PROHIBITED: false, WARNING: false },
 
+  // ── Conflicts ────────────────────────────────────────────────
+  conflicts: [],   // Conflict[]
+
   // ── Airports ─────────────────────────────────────────────────
   showAirports:      true,
   selectedAirport:   null,
@@ -52,6 +55,7 @@ const useRadarStore = create((set, get) => ({
       dataStatus:       'idle',
       searchQuery:      '',
       searchError:      false,
+      conflicts:        [],
     }),
 
   setAircraft: (aircraftList) =>
@@ -102,6 +106,7 @@ const useRadarStore = create((set, get) => ({
   toggleAirspaceClass:  (cls) => set((s) => ({
     airspaceFilter: { ...s.airspaceFilter, [cls]: !s.airspaceFilter[cls] },
   })),
+  setConflicts:         (c)          => set({ conflicts: c }),
   toggleAirports:       ()           => set((s) => ({ showAirports: !s.showAirports })),
   selectAirport:        (airport)    => set({ selectedAirport: airport, selectedAircraft: null }),
   clearAirport:         ()           => set({ selectedAirport: null }),
