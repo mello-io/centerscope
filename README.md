@@ -52,8 +52,8 @@ A real-time aircraft tracking display styled after FAA STARS/ERAM en-route radar
 ![Landing Page](docs/screenshots/landing-page.png)
 <!-- Animated radar splash with rotating sweep, blip dots, and region selector -->
 
-### Radar Overview
-![Radar Overview](docs/screenshots/radar-overview.png)
+### Full Radar Overview
+![Radar Overview](docs/screenshots/full-radar-overview.png)
 <!-- Full radar with blips, sweep line, range rings, data tags, airspace overlays -->
 
 ### Flight Detail Panel
