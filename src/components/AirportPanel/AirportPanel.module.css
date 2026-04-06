@@ -1,7 +1,7 @@
 .panel {
   position: absolute;
   top: 0;
-  right: 240px;        /* sits left of FlightDetailPanel */
+  right: 0px;        
   bottom: 0;
   width: 240px;
   background: var(--panel-bg);
