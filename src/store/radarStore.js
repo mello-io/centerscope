@@ -33,6 +33,19 @@ const useRadarStore = create((set, get) => ({
   selectedAirport:   null,
   airportCategories: {},   // { [icao]: 'VFR' | 'MVFR' | 'IFR' | 'LIFR' }
 
+  // ── Advanced features panel ──────────────────────────────────
+  showAdvancedPanel: false,
+  advancedFeatures: JSON.parse(
+    typeof sessionStorage !== 'undefined'
+      ? (sessionStorage.getItem('advancedFeatures') ?? 'null')
+      : 'null'
+  ) ?? {
+    trackVectors:       false,
+    trackVectorMinutes: 2,
+    separationRings:    false,
+    separationRingNM:   5,
+  },
+
   // ── Navaids ─────────────────────────────────────────────────
   showNavaids:   false,
   selectedNavaid: null,
@@ -113,6 +126,12 @@ const useRadarStore = create((set, get) => ({
   setAirportCategory:   (icao, cat)  => set((s) => ({
     airportCategories: { ...s.airportCategories, [icao]: cat },
   })),
+  toggleAdvancedPanel: () => set((s) => ({ showAdvancedPanel: !s.showAdvancedPanel })),
+  setAdvancedFeature: (key, value) => set((s) => {
+    const next = { ...s.advancedFeatures, [key]: value }
+    sessionStorage.setItem('advancedFeatures', JSON.stringify(next))
+    return { advancedFeatures: next }
+  }),
   toggleNavaids:    ()      => set((s) => ({ showNavaids: !s.showNavaids })),
   selectNavaid:     (n)     => set({ selectedNavaid: n }),
   clearNavaid:      ()      => set({ selectedNavaid: null }),

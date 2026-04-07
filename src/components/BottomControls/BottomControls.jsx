@@ -51,7 +51,9 @@ export default function BottomControls() {
   const toggleWeather       = useRadarStore((s) => s.toggleWeather)
   const toggleWxType        = useRadarStore((s) => s.toggleWxType)
 
-  const conflicts = useRadarStore((s) => s.conflicts)
+  const conflicts           = useRadarStore((s) => s.conflicts)
+  const showAdvancedPanel   = useRadarStore((s) => s.showAdvancedPanel)
+  const toggleAdvancedPanel = useRadarStore((s) => s.toggleAdvancedPanel)
   const count  = aircraft.length
   const updStr = lastUpdated
     ? 'UPD ' + new Date(lastUpdated).toISOString().substring(11, 19) + 'Z'
@@ -176,6 +178,17 @@ export default function BottomControls() {
         </select>
 
         <div className={styles.spacer} />
+
+        {/* Advanced features toggle */}
+        <button
+          className={`${styles.btn} ${showAdvancedPanel ? styles.active : ''}`}
+          onClick={toggleAdvancedPanel}
+          aria-pressed={showAdvancedPanel}
+          aria-label="Toggle advanced display panel"
+          type="button"
+        >
+          ADV
+        </button>
 
         {/* Conflict indicator — only shown when active */}
         {conflicts.length > 0 && (

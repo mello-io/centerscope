@@ -6,6 +6,8 @@ import * as turf from '@turf/turf'
 import useRadarStore from '../../store/radarStore'
 import { rangeRings, azimuthLines, circleNM, formatAltitude, msToKnots, formatVerticalRate } from '../../utils/geo'
 import { isEmergency } from '../../utils/squawk'
+import { projectPosition } from '../../utils/trackVector'
+import { generateRing } from '../../utils/separationRing'
 import { fetchAirspaces } from '../../services/openaip'
 import navaidsData from '../../data/navaids.json'
 import blankStyle from '../../data/blank-style.json'
@@ -31,6 +33,10 @@ const LAYER = {
   WX_BORDER:       'wx-border',
   WX_LABEL:        'wx-label',
   NAVAID:          'navaid',
+  SEP_RING:            'sep-ring',
+  TRACK_VECTOR:        'track-vector',
+  TRACK_VECTOR_DOT:    'track-vector-dot',
+  TRACK_VECTOR_LABEL:  'track-vector-label',
   CONFLICT_LINE:   'conflict-line',
   CONFLICT_RING:   'conflict-ring',
   AIRPORT_DOT:     'airport-dot',
@@ -53,6 +59,9 @@ const SOURCE = {
   WX:              'wx',
   NAVAIDS:         'navaids',
   AIRPORTS:        'airports',
+  SEP_RING:        'sep-ring',
+  TRACK_VECTOR:    'track-vector',
+  TRACK_VECTOR_PTS: 'track-vector-pts',
   CONFLICT:        'conflict',
   AIRCRAFT:        'aircraft',
   TRAIL:           'aircraft-trail',
@@ -132,6 +141,7 @@ const RadarDisplay = forwardRef(function RadarDisplay(_, ref) {
   const clearAirport         = useRadarStore((s) => s.clearAirport)
   const airportCategories    = useRadarStore((s) => s.airportCategories)
   const conflicts            = useRadarStore((s) => s.conflicts)
+  const advancedFeatures     = useRadarStore((s) => s.advancedFeatures)
   const showWeather      = useRadarStore((s) => s.showWeather)
   const wxFilter         = useRadarStore((s) => s.wxFilter)
   const wxData           = useRadarStore((s) => s.wxData)
@@ -467,6 +477,49 @@ const RadarDisplay = forwardRef(function RadarDisplay(_, ref) {
     map.isStyleLoaded() ? apply() : map.once('idle', apply)
   }, [conflicts])
 
+  // ── Track vectors ───────────────────────────────────────────
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !map.isStyleLoaded()) return
+
+    const { trackVectors, trackVectorMinutes } = advancedFeatures
+    const vis = trackVectors ? 'visible' : 'none'
+    if (map.getLayer(LAYER.TRACK_VECTOR))       map.setLayoutProperty(LAYER.TRACK_VECTOR,       'visibility', vis)
+    if (map.getLayer(LAYER.TRACK_VECTOR_DOT))   map.setLayoutProperty(LAYER.TRACK_VECTOR_DOT,   'visibility', vis)
+    if (map.getLayer(LAYER.TRACK_VECTOR_LABEL)) map.setLayoutProperty(LAYER.TRACK_VECTOR_LABEL, 'visibility', vis)
+
+    if (!trackVectors) return
+
+    const lineFeatures = []
+    const ptFeatures   = []
+    for (const ac of filteredAircraft) {
+      const result = projectPosition(ac, trackVectorMinutes)
+      if (!result) continue
+      lineFeatures.push(result.line)
+      ptFeatures.push(result.terminus)
+    }
+    map.getSource(SOURCE.TRACK_VECTOR)?.setData({ type: 'FeatureCollection', features: lineFeatures })
+    map.getSource(SOURCE.TRACK_VECTOR_PTS)?.setData({ type: 'FeatureCollection', features: ptFeatures })
+  }, [advancedFeatures, filteredAircraft])
+
+  // ── Separation rings ────────────────────────────────────────
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !map.isStyleLoaded()) return
+
+    const { separationRings, separationRingNM } = advancedFeatures
+    const vis = separationRings ? 'visible' : 'none'
+    if (map.getLayer(LAYER.SEP_RING)) map.setLayoutProperty(LAYER.SEP_RING, 'visibility', vis)
+
+    if (!separationRings) return
+
+    const conflictingIcaos = new Set(conflicts.flatMap((c) => [c.a, c.b]))
+    const features = filteredAircraft
+      .map((ac) => generateRing(ac, separationRingNM, conflictingIcaos.has(ac.icao24)))
+      .filter(Boolean)
+    map.getSource(SOURCE.SEP_RING)?.setData({ type: 'FeatureCollection', features })
+  }, [advancedFeatures, filteredAircraft, conflicts])
+
   return (
     <div className={styles.wrapper}>
       <div ref={mapContainer} className={styles.map} />
@@ -770,6 +823,64 @@ function addStaticLayers(map) {
 
 function addAircraftLayers(map) {
   const emptyFC = { type: 'FeatureCollection', features: [] }
+
+  // ── Separation rings (below everything, very subtle) ──────
+  map.addSource(SOURCE.SEP_RING, { type: 'geojson', data: emptyFC })
+  map.addLayer({
+    id: LAYER.SEP_RING, type: 'line', source: SOURCE.SEP_RING,
+    layout: { visibility: 'none' },
+    paint: {
+      'line-color': ['case', ['get', 'inConflict'], '#ff4444', '#0d4d0d'],
+      'line-width': 0.8,
+      'line-opacity': ['case', ['get', 'inConflict'], 0.6, 0.5],
+    },
+  })
+
+  // ── Track vectors ─────────────────────────────────────────
+  map.addSource(SOURCE.TRACK_VECTOR, { type: 'geojson', data: emptyFC })
+  map.addLayer({
+    id: LAYER.TRACK_VECTOR, type: 'line', source: SOURCE.TRACK_VECTOR,
+    layout: { visibility: 'none', 'line-cap': 'round' },
+    paint: {
+      'line-color': '#00802b',
+      'line-width': 1,
+      'line-opacity': 0.8,
+      'line-dasharray': [6, 3],
+    },
+  })
+
+  // Track vector terminus dots
+  map.addSource(SOURCE.TRACK_VECTOR_PTS, { type: 'geojson', data: emptyFC })
+  map.addLayer({
+    id: LAYER.TRACK_VECTOR_DOT, type: 'circle', source: SOURCE.TRACK_VECTOR_PTS,
+    layout: { visibility: 'none' },
+    paint: {
+      'circle-radius': 3,
+      'circle-color': '#00802b',
+      'circle-opacity': 0.8,
+    },
+  })
+
+  // Track vector +Xmin label at terminus
+  map.addLayer({
+    id: LAYER.TRACK_VECTOR_LABEL, type: 'symbol', source: SOURCE.TRACK_VECTOR_PTS,
+    minzoom: 7,
+    layout: {
+      visibility: 'none',
+      'text-field': ['get', 'label'],
+      'text-font': ['Open Sans Regular'],
+      'text-size': 8,
+      'text-anchor': 'bottom-left',
+      'text-offset': [0.3, -0.2],
+      'text-allow-overlap': false,
+    },
+    paint: {
+      'text-color': '#00e639',
+      'text-halo-color': '#060e06',
+      'text-halo-width': 1,
+      'text-opacity': 0.85,
+    },
+  })
 
   // Trail dots
   map.addSource(SOURCE.TRAIL, { type: 'geojson', data: emptyFC })

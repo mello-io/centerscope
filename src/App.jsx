@@ -11,6 +11,7 @@ import RecenterButton from './components/RecenterButton/RecenterButton'
 import WxPopover from './components/WxPopover/WxPopover'
 import NavaidPopover from './components/NavaidPopover/NavaidPopover'
 import AirportPanel from './components/AirportPanel/AirportPanel'
+import AdvancedPanel from './components/AdvancedPanel/AdvancedPanel'
 import LandingPage from './components/LandingPage/LandingPage'
 import FooterBar from './components/FooterBar/FooterBar'
 import styles from './App.module.css'
@@ -36,6 +37,7 @@ export default function App() {
         <WxPopover />
         <NavaidPopover />
         <AirportPanel />
+        <AdvancedPanel />
         <FlightDetailPanel />
       </main>
 
