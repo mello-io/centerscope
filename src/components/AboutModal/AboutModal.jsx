@@ -2,8 +2,42 @@ import { useEffect } from 'react'
 import { APP_VERSION, APP_DATE, APP_AUTHOR } from '../../data/version'
 import styles from './AboutModal.module.css'
 
+const UPDATE_LOG = [
+  {
+    version: '1.2',
+    date:    'April 2026',
+    items: [
+      'Airport detail panel — METAR / TAF, flight category, wx fallback',
+      'Conflict proximity alert — separation lines + amber rings',
+      'Advanced display panel — track vectors, separation rings',
+      'Day / night solar terminator overlay',
+      'Center frequency labels — FREQ toggle per ARTCC',
+    ],
+  },
+  {
+    version: '1.1',
+    date:    'April 2026',
+    items: [
+      'Cloudflare Worker proxy — API key security',
+      '3-source ADS-B failover (adsb.lol → adsb.fi → airplanes.live)',
+      'Range rings, altitude filter, trail dots',
+      'Data status indicator',
+    ],
+  },
+  {
+    version: '1.0',
+    date:    'April 2026',
+    items: [
+      'Initial release — live ATC radar',
+      'Flight detail panel, emergency squawk alerts',
+      'Airspace overlay (Class A / B / C / D, MOA, Restricted)',
+      'SIGMET / AIRMET weather overlay',
+      'Navaid overlay',
+    ],
+  },
+]
+
 export default function AboutModal({ onClose }) {
-  // Close on Escape
   useEffect(() => {
     const handler = (e) => { if (e.key === 'Escape') onClose() }
     window.addEventListener('keydown', handler)
@@ -45,13 +79,37 @@ export default function AboutModal({ onClose }) {
           <p className={styles.sectionTitle}>Data Sources</p>
           <ul className={styles.sources}>
             <li>adsb.lol via Cloudflare Worker — live flight positions</li>
+            <li>aviationweather.gov — METAR / TAF + SIGMET / AIRMET</li>
+            <li>open-meteo.com — backup weather (METAR fallback)</li>
             <li>OpenAIP — airspace boundaries</li>
             <li>AviationStack — flight enrichment</li>
-            <li>aviationweather.gov — SIGMET / AIRMET</li>
             <li>OurAirports — navaid data</li>
             <li>FAA ArcGIS Open Data — US ARTCC boundaries</li>
+            <li>IVAO US Division SOP / FAA NASR — center frequencies</li>
+            <li>suncalc — solar terminator (local calculation)</li>
             <li>Natural Earth — geographic outlines</li>
           </ul>
+
+          <div className={styles.divider} />
+
+          <p className={styles.sectionTitle}>Update Log</p>
+          <div className={styles.logList}>
+            {UPDATE_LOG.map((entry) => (
+              <div key={entry.version} className={styles.logEntry}>
+                <div className={styles.logHeader}>
+                  <span className={`${styles.badge} ${styles[`badge${entry.version.replace('.', '_')}`]}`}>
+                    v{entry.version}
+                  </span>
+                  <span className={styles.logDate}>{entry.date}</span>
+                </div>
+                <ul className={styles.logItems}>
+                  {entry.items.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
 
           <div className={styles.divider} />
 
