@@ -50,6 +50,9 @@ const useRadarStore = create((set, get) => ({
   showNavaids:   false,
   selectedNavaid: null,
 
+  // ── Day/Night terminator ────────────────────────────────────
+  showTerminator: false,
+
   // ── Weather (SIGMET / AIRMET) ───────────────────────────────
   showWeather:  false,
   wxFilter:     { SIGMET: true, AIRMET: true },
@@ -126,6 +129,7 @@ const useRadarStore = create((set, get) => ({
   setAirportCategory:   (icao, cat)  => set((s) => ({
     airportCategories: { ...s.airportCategories, [icao]: cat },
   })),
+  toggleTerminator:    () => set((s) => ({ showTerminator: !s.showTerminator })),
   toggleAdvancedPanel: () => set((s) => ({ showAdvancedPanel: !s.showAdvancedPanel })),
   setAdvancedFeature: (key, value) => set((s) => {
     const next = { ...s.advancedFeatures, [key]: value }

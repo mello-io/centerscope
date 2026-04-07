@@ -8,6 +8,7 @@ import { rangeRings, azimuthLines, circleNM, formatAltitude, msToKnots, formatVe
 import { isEmergency } from '../../utils/squawk'
 import { projectPosition } from '../../utils/trackVector'
 import { generateRing } from '../../utils/separationRing'
+import { getTerminatorGeoJSON } from '../../utils/terminator'
 import { fetchAirspaces } from '../../services/openaip'
 import navaidsData from '../../data/navaids.json'
 import blankStyle from '../../data/blank-style.json'
@@ -33,6 +34,8 @@ const LAYER = {
   WX_BORDER:       'wx-border',
   WX_LABEL:        'wx-label',
   NAVAID:          'navaid',
+  TERMINATOR_FILL: 'terminator-fill',
+  TERMINATOR_LINE: 'terminator-line',
   SEP_RING:            'sep-ring',
   TRACK_VECTOR:        'track-vector',
   TRACK_VECTOR_DOT:    'track-vector-dot',
@@ -59,6 +62,7 @@ const SOURCE = {
   WX:              'wx',
   NAVAIDS:         'navaids',
   AIRPORTS:        'airports',
+  TERMINATOR:      'terminator',
   SEP_RING:        'sep-ring',
   TRACK_VECTOR:    'track-vector',
   TRACK_VECTOR_PTS: 'track-vector-pts',
@@ -142,6 +146,7 @@ const RadarDisplay = forwardRef(function RadarDisplay(_, ref) {
   const airportCategories    = useRadarStore((s) => s.airportCategories)
   const conflicts            = useRadarStore((s) => s.conflicts)
   const advancedFeatures     = useRadarStore((s) => s.advancedFeatures)
+  const showTerminator       = useRadarStore((s) => s.showTerminator)
   const showWeather      = useRadarStore((s) => s.showWeather)
   const wxFilter         = useRadarStore((s) => s.wxFilter)
   const wxData           = useRadarStore((s) => s.wxData)
@@ -520,6 +525,37 @@ const RadarDisplay = forwardRef(function RadarDisplay(_, ref) {
     map.getSource(SOURCE.SEP_RING)?.setData({ type: 'FeatureCollection', features })
   }, [advancedFeatures, filteredAircraft, conflicts])
 
+  // ── Day/Night terminator — 10-min auto-refresh ──────────────
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map) return
+
+    const applyVisibility = (vis) => {
+      if (map.getLayer(LAYER.TERMINATOR_FILL)) map.setLayoutProperty(LAYER.TERMINATOR_FILL, 'visibility', vis)
+      if (map.getLayer(LAYER.TERMINATOR_LINE)) map.setLayoutProperty(LAYER.TERMINATOR_LINE, 'visibility', vis)
+    }
+
+    const updateData = () => {
+      const fc = getTerminatorGeoJSON()
+      map.getSource(SOURCE.TERMINATOR)?.setData(fc)
+    }
+
+    const apply = () => {
+      if (showTerminator) {
+        updateData()
+        applyVisibility('visible')
+      } else {
+        applyVisibility('none')
+      }
+    }
+
+    map.isStyleLoaded() ? apply() : map.once('idle', apply)
+
+    if (!showTerminator) return
+    const interval = setInterval(updateData, 10 * 60 * 1000)  // 10 min
+    return () => clearInterval(interval)
+  }, [showTerminator])
+
   return (
     <div className={styles.wrapper}>
       <div ref={mapContainer} className={styles.map} />
@@ -551,6 +587,23 @@ function addStaticLayers(map) {
     paint: { 'fill-color': '#0d2e0d', 'fill-opacity': 0.15 } })
   map.addLayer({ id: LAYER.CENTER_BORDER, type: 'line', source: SOURCE.CENTER_BOUNDARY,
     paint: { 'line-color': '#1a5c1a', 'line-width': 1.5, 'line-opacity': 0.9 } })
+
+  // ── Day/Night terminator (above geography, below airspace) ──
+  map.addSource(SOURCE.TERMINATOR, { type: 'geojson', data: emptyFC })
+
+  map.addLayer({
+    id: LAYER.TERMINATOR_FILL, type: 'fill', source: SOURCE.TERMINATOR,
+    filter: ['==', ['get', 'layer'], 'fill'],
+    layout: { visibility: 'none' },
+    paint: { 'fill-color': '#000033', 'fill-opacity': 0.35 },
+  })
+
+  map.addLayer({
+    id: LAYER.TERMINATOR_LINE, type: 'line', source: SOURCE.TERMINATOR,
+    filter: ['==', ['get', 'layer'], 'line'],
+    layout: { visibility: 'none' },
+    paint: { 'line-color': '#ff990060', 'line-width': 1.5, 'line-opacity': 0.7 },
+  })
 
   // ── Airspace (Class A/B/C/D + MOA/Restricted/Prohibited/Warning) ──
   const TYPE_FILL_COLOR = ['match', ['get', 'airspaceType'],

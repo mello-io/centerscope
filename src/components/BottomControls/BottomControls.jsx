@@ -52,6 +52,8 @@ export default function BottomControls() {
   const toggleWxType        = useRadarStore((s) => s.toggleWxType)
 
   const conflicts           = useRadarStore((s) => s.conflicts)
+  const showTerminator      = useRadarStore((s) => s.showTerminator)
+  const toggleTerminator    = useRadarStore((s) => s.toggleTerminator)
   const showAdvancedPanel   = useRadarStore((s) => s.showAdvancedPanel)
   const toggleAdvancedPanel = useRadarStore((s) => s.toggleAdvancedPanel)
   const count  = aircraft.length
@@ -163,6 +165,17 @@ export default function BottomControls() {
           type="button"
         >
           WX
+        </button>
+
+        {/* Day/Night terminator toggle */}
+        <button
+          className={`${styles.btn} ${showTerminator ? styles.active : ''}`}
+          onClick={toggleTerminator}
+          aria-pressed={showTerminator}
+          aria-label="Toggle day/night terminator"
+          type="button"
+        >
+          D/N
         </button>
 
         {/* Altitude filter */}
