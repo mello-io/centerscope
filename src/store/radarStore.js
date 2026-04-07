@@ -50,6 +50,9 @@ const useRadarStore = create((set, get) => ({
   showNavaids:   false,
   selectedNavaid: null,
 
+  // ── Center frequency labels ──────────────────────────────────
+  showFreq: false,
+
   // ── Day/Night terminator ────────────────────────────────────
   showTerminator: false,
 
@@ -129,6 +132,7 @@ const useRadarStore = create((set, get) => ({
   setAirportCategory:   (icao, cat)  => set((s) => ({
     airportCategories: { ...s.airportCategories, [icao]: cat },
   })),
+  toggleFreq:          () => set((s) => ({ showFreq: !s.showFreq })),
   toggleTerminator:    () => set((s) => ({ showTerminator: !s.showTerminator })),
   toggleAdvancedPanel: () => set((s) => ({ showAdvancedPanel: !s.showAdvancedPanel })),
   setAdvancedFeature: (key, value) => set((s) => {

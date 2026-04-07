@@ -12,6 +12,7 @@ import { getTerminatorGeoJSON } from '../../utils/terminator'
 import { fetchAirspaces } from '../../services/openaip'
 import navaidsData from '../../data/navaids.json'
 import blankStyle from '../../data/blank-style.json'
+import { CENTER_FREQUENCIES } from '../../data/centerFrequencies'
 import neCountries from '../../data/geojson/ne_countries.json'
 import neStates from '../../data/geojson/ne_states.json'
 import airports from '../../data/airports.json'
@@ -37,6 +38,7 @@ const LAYER = {
   TERMINATOR_FILL:  'terminator-fill',
   TERMINATOR_LINE:  'terminator-line',
   TERMINATOR_LABEL: 'terminator-label',
+  FREQ_LABEL:          'freq-label',
   SEP_RING:            'sep-ring',
   TRACK_VECTOR:        'track-vector',
   TRACK_VECTOR_DOT:    'track-vector-dot',
@@ -57,6 +59,7 @@ const SOURCE = {
   GEO_COUNTRIES:   'ne-countries',
   GEO_STATES:      'ne-states',
   CENTER_BOUNDARY: 'center-boundary',
+  FREQ_LABEL:      'freq-label',
   RANGE_RINGS:     'range-rings',
   AZIMUTH_LINES:   'azimuth-lines',
   AIRSPACE:        'airspace',
@@ -147,6 +150,7 @@ const RadarDisplay = forwardRef(function RadarDisplay(_, ref) {
   const airportCategories    = useRadarStore((s) => s.airportCategories)
   const conflicts            = useRadarStore((s) => s.conflicts)
   const advancedFeatures     = useRadarStore((s) => s.advancedFeatures)
+  const showFreq             = useRadarStore((s) => s.showFreq)
   const showTerminator       = useRadarStore((s) => s.showTerminator)
   const showWeather      = useRadarStore((s) => s.showWeather)
   const wxFilter         = useRadarStore((s) => s.wxFilter)
@@ -526,6 +530,14 @@ const RadarDisplay = forwardRef(function RadarDisplay(_, ref) {
     map.getSource(SOURCE.SEP_RING)?.setData({ type: 'FeatureCollection', features })
   }, [advancedFeatures, filteredAircraft, conflicts])
 
+  // ── Center frequency label visibility toggle ─────────────────
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !map.isStyleLoaded()) return
+    const vis = showFreq ? 'visible' : 'none'
+    if (map.getLayer(LAYER.FREQ_LABEL)) map.setLayoutProperty(LAYER.FREQ_LABEL, 'visibility', vis)
+  }, [showFreq])
+
   // ── Day/Night terminator — 10-min auto-refresh ──────────────
   useEffect(() => {
     const map = mapRef.current
@@ -589,6 +601,28 @@ function addStaticLayers(map) {
     paint: { 'fill-color': '#0d2e0d', 'fill-opacity': 0.15 } })
   map.addLayer({ id: LAYER.CENTER_BORDER, type: 'line', source: SOURCE.CENTER_BOUNDARY,
     paint: { 'line-color': '#1a5c1a', 'line-width': 1.5, 'line-opacity': 0.9 } })
+
+  // ── Center frequency label (ARTCC centroid point) ─────────────
+  map.addSource(SOURCE.FREQ_LABEL, { type: 'geojson', data: emptyFC })
+  map.addLayer({
+    id: LAYER.FREQ_LABEL, type: 'symbol', source: SOURCE.FREQ_LABEL,
+    minzoom: 5,
+    layout: {
+      visibility: 'none',
+      'text-field': ['get', 'label'],
+      'text-font': ['Open Sans Regular'],
+      'text-size': 11,
+      'text-anchor': 'center',
+      'text-allow-overlap': false,
+      'text-ignore-placement': false,
+    },
+    paint: {
+      'text-color': '#66aaff',
+      'text-halo-color': '#060e06',
+      'text-halo-width': 1.5,
+      'text-opacity': 0.85,
+    },
+  })
 
   // ── Day/Night terminator (above geography, below airspace) ──
   map.addSource(SOURCE.TERMINATOR, { type: 'geojson', data: emptyFC })
@@ -1142,6 +1176,19 @@ async function loadCenterBoundary(map, region) {
     data = mod.default ?? mod
   } catch { /* no boundary file for this center yet */ }
   map.getSource(SOURCE.CENTER_BOUNDARY)?.setData(data)
+
+  // Place freq label at ARTCC centroid if frequency data is known
+  const freqInfo = CENTER_FREQUENCIES[region.id]
+  const emptyPt  = { type: 'FeatureCollection', features: [] }
+  if (freqInfo?.freq && data.features.length > 0) {
+    const centroid = turf.centroid(data)
+    centroid.properties = {
+      label: `${region.id} CTR\n${freqInfo.freq}`,
+    }
+    map.getSource(SOURCE.FREQ_LABEL)?.setData({ type: 'FeatureCollection', features: [centroid] })
+  } else {
+    map.getSource(SOURCE.FREQ_LABEL)?.setData(emptyPt)
+  }
 }
 
 // ── Range rings + azimuth lines ───────────────────────────────

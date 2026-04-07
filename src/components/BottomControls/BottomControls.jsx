@@ -52,6 +52,8 @@ export default function BottomControls() {
   const toggleWxType        = useRadarStore((s) => s.toggleWxType)
 
   const conflicts           = useRadarStore((s) => s.conflicts)
+  const showFreq            = useRadarStore((s) => s.showFreq)
+  const toggleFreq          = useRadarStore((s) => s.toggleFreq)
   const showTerminator      = useRadarStore((s) => s.showTerminator)
   const toggleTerminator    = useRadarStore((s) => s.toggleTerminator)
   const showAdvancedPanel   = useRadarStore((s) => s.showAdvancedPanel)
@@ -165,6 +167,17 @@ export default function BottomControls() {
           type="button"
         >
           WX
+        </button>
+
+        {/* Center frequency label toggle */}
+        <button
+          className={`${styles.btn} ${showFreq ? styles.active : ''}`}
+          onClick={toggleFreq}
+          aria-pressed={showFreq}
+          aria-label="Toggle center frequency labels"
+          type="button"
+        >
+          FREQ
         </button>
 
         {/* Day/Night terminator toggle */}
