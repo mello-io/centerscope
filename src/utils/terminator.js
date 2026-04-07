@@ -54,19 +54,49 @@ export function getTerminatorGeoJSON(date = new Date()) {
     terminatorPts[0],
   ]
 
+  // DAY / NIGHT labels: placed either side of the line at several longitudes.
+  // Night is toward the dark pole; day is the opposite direction.
+  const LABEL_LONS   = [-150, -90, -30, 30, 90, 150]
+  const LABEL_OFFSET = 9   // degrees of latitude from the line
+  const nightDir     = northPoleInNight ? +LABEL_OFFSET : -LABEL_OFFSET
+  const dayDir       = -nightDir
+
+  const labelFeatures = []
+  for (const lon of LABEL_LONS) {
+    const H      = lon * Math.PI / 180 - subLonRad
+    const latRad = Math.atan2(-Math.cos(H) * Math.cos(declRad), Math.sin(declRad))
+    const lat    = latRad * 180 / Math.PI
+
+    // Skip positions where the terminator is too close to the poles —
+    // the labels would stack up or fall off the visible map area.
+    if (Math.abs(lat) > 70) continue
+
+    labelFeatures.push({
+      type: 'Feature',
+      geometry: { type: 'Point', coordinates: [lon, lat + nightDir] },
+      properties: { layer: 'label', text: 'NIGHT' },
+    })
+    labelFeatures.push({
+      type: 'Feature',
+      geometry: { type: 'Point', coordinates: [lon, lat + dayDir] },
+      properties: { layer: 'label', text: 'DAY' },
+    })
+  }
+
   return {
     type: 'FeatureCollection',
     features: [
       {
         type: 'Feature',
-        geometry: { type: 'Polygon',     coordinates: [nightPoly] },
+        geometry: { type: 'Polygon',    coordinates: [nightPoly] },
         properties: { layer: 'fill' },
       },
       {
         type: 'Feature',
-        geometry: { type: 'LineString',  coordinates: terminatorPts },
+        geometry: { type: 'LineString', coordinates: terminatorPts },
         properties: { layer: 'line' },
       },
+      ...labelFeatures,
     ],
   }
 }

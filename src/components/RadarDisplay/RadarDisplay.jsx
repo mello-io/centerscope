@@ -34,8 +34,9 @@ const LAYER = {
   WX_BORDER:       'wx-border',
   WX_LABEL:        'wx-label',
   NAVAID:          'navaid',
-  TERMINATOR_FILL: 'terminator-fill',
-  TERMINATOR_LINE: 'terminator-line',
+  TERMINATOR_FILL:  'terminator-fill',
+  TERMINATOR_LINE:  'terminator-line',
+  TERMINATOR_LABEL: 'terminator-label',
   SEP_RING:            'sep-ring',
   TRACK_VECTOR:        'track-vector',
   TRACK_VECTOR_DOT:    'track-vector-dot',
@@ -531,8 +532,9 @@ const RadarDisplay = forwardRef(function RadarDisplay(_, ref) {
     if (!map) return
 
     const applyVisibility = (vis) => {
-      if (map.getLayer(LAYER.TERMINATOR_FILL)) map.setLayoutProperty(LAYER.TERMINATOR_FILL, 'visibility', vis)
-      if (map.getLayer(LAYER.TERMINATOR_LINE)) map.setLayoutProperty(LAYER.TERMINATOR_LINE, 'visibility', vis)
+      if (map.getLayer(LAYER.TERMINATOR_FILL))  map.setLayoutProperty(LAYER.TERMINATOR_FILL,  'visibility', vis)
+      if (map.getLayer(LAYER.TERMINATOR_LINE))  map.setLayoutProperty(LAYER.TERMINATOR_LINE,  'visibility', vis)
+      if (map.getLayer(LAYER.TERMINATOR_LABEL)) map.setLayoutProperty(LAYER.TERMINATOR_LABEL, 'visibility', vis)
     }
 
     const updateData = () => {
@@ -603,6 +605,26 @@ function addStaticLayers(map) {
     filter: ['==', ['get', 'layer'], 'line'],
     layout: { visibility: 'none' },
     paint: { 'line-color': '#ff990060', 'line-width': 1.5, 'line-opacity': 0.7 },
+  })
+
+  map.addLayer({
+    id: LAYER.TERMINATOR_LABEL, type: 'symbol', source: SOURCE.TERMINATOR,
+    filter: ['==', ['get', 'layer'], 'label'],
+    layout: {
+      visibility: 'none',
+      'text-field': ['get', 'text'],
+      'text-font': ['Open Sans Regular'],
+      'text-size': 9,
+      'text-anchor': 'center',
+      'text-allow-overlap': false,
+      'text-ignore-placement': false,
+    },
+    paint: {
+      'text-color': '#8899bb',
+      'text-halo-color': '#060e06',
+      'text-halo-width': 1.5,
+      'text-opacity': 0.75,
+    },
   })
 
   // ── Airspace (Class A/B/C/D + MOA/Restricted/Prohibited/Warning) ──
