@@ -11,23 +11,49 @@ A real-time aircraft tracking display styled after FAA STARS/ERAM en-route radar
 
 ---
 
-## What's New in v1.1
+## Update Log
 
-- **Animated landing page** — phosphor glow radar logo with rotating sweep and blip animations; region selector dropdown on the splash screen
-- **Airspace overlay** — real Class A/B/C/D, MOA, Restricted, Prohibited, and Warning airspace boundaries from OpenAIP (toggle per class)
-- **SIGMET / AIRMET weather** — live hazardous weather polygons (icing, turbulence, IFR, MTN obscuration, etc.) from aviationweather.gov via Cloudflare Worker; refreshes every 5 minutes
-- **VOR / Navaid overlay** — 10,000+ VORs, VOR-DMEs, VORTACs, NDBs, and DMEs from OurAirports; click any navaid for ident, frequency, and name
-- **Water / land differentiation** — dark navy water, dark radar-green land so geography is immediately readable
-- **About modal** — version, data sources, and project info accessible from the header
-- **Footer** — disclaimer and security notice modals
+### `v1.2` — April 2026
+
+| | |
+| --- | --- |
+| 🛫 **Airport detail panel** | Live METAR / TAF per airport — flight category, winds, visibility, ceiling, altimeter. Backup weather via open-meteo.com |
+| ⚠️ **Conflict proximity alert** | Real-time separation check — dashed alert lines between proximate aircraft + amber conflict rings |
+| 🎛️ **Advanced display panel** | Track vectors (projected flight path, 1–3 min) + separation rings (3 / 5 / 10 NM) — ADV toggle |
+| 🌍 **Day / Night terminator** | Solar terminator overlay with night-side fill, amber boundary line, DAY / NIGHT labels — 10-min auto-refresh |
+| 📻 **Center frequency labels** | ARTCC primary frequency label at each center's geographic centroid — FREQ toggle |
+
+### `v1.1` — April 2026
+
+| | |
+| --- | --- |
+| 🔐 **Cloudflare Worker proxy** | All external API calls routed through a Worker — no API keys exposed in the browser |
+| 📡 **3-source ADS-B failover** | adsb.lol → adsb.fi → airplanes.live — automatic fallback if a source is unavailable |
+| 🌥️ **SIGMET / AIRMET overlay** | Live hazardous weather polygons (icing, turbulence, IFR, MTN obscuration) from aviationweather.gov |
+| 📍 **VOR / Navaid overlay** | 10,000+ VORs, VOR-DMEs, VORTACs, NDBs, DMEs — click any navaid for ident and frequency |
+| 🟢 **Airspace overlay** | Real Class A / B / C / D, MOA, Restricted, Prohibited, Warning boundaries — toggle per class |
+| 🔄 **Range rings + altitude filter** | 50 / 100 / 150 NM rings · ALL / LOW (<FL180) / HIGH (≥FL180) filter · position trail dots |
+| 📊 **Data status indicator** | Live / stale / rate-limited / no-traffic state shown in footer |
+
+### `v1.0` — April 2026
+
+| | |
+| --- | --- |
+| ✈️ **Live ATC radar** | Real aircraft positions every 12 seconds via ADS-B aggregator |
+| 🗺️ **8 ATC regions** | ZLA · ZNY · ZSE · ZDV · ZJX (US) + London · Paris · Melbourne |
+| 🎯 **Radar sweep** | Rotating phosphor sweep with authentic 4s rotation |
+| 🏷️ **Data tags** | Callsign, flight level, speed, heading per aircraft with zoom-aware leader lines |
+| 🚨 **Emergency alerts** | Automatic 7500 / 7600 / 7700 squawk detection + animated flash |
+| 🔍 **Callsign search** | Find and fly to any aircraft by callsign or ICAO hex |
+| 🛬 **Flight detail panel** | Squawk, vertical rate, lat/lon, enriched airline + route data |
+| 🌐 **Animated landing page** | Phosphor glow radar logo with rotating sweep, blip animations, region picker |
 
 ---
 
 ## Features
 
 | | |
-|---|---|
-| **Animated landing page** | Phosphor radar sweep animation; region picker before entering the scope |
+| --- | --- |
 | **Live ADS-B data** | Real aircraft positions updated every 12 seconds via adsb.lol |
 | **8 ATC regions** | ZLA · ZNY · ZSE · ZDV · ZJX (US) · London · Paris · Melbourne |
 | **Radar sweep** | Rotating phosphor sweep line with authentic 4s rotation |
@@ -36,6 +62,12 @@ A real-time aircraft tracking display styled after FAA STARS/ERAM en-route radar
 | **Airspace overlay** | Class A/B/C/D, MOA, Restricted, Prohibited, Warning (toggle per class) |
 | **SIGMET / AIRMET** | Live hazardous weather polygons; colour-coded by hazard type |
 | **VOR / Navaid overlay** | 10,000+ VORs, NDBs, DMEs from OurAirports; click for details |
+| **Airport detail panel** | METAR / TAF, flight category, winds, ceiling — click any airport pin |
+| **Conflict proximity alert** | Real-time separation detection — alert lines + amber rings |
+| **Track vectors** | Projected flight path lines (1 / 2 / 3 min) — Advanced panel |
+| **Separation rings** | Per-aircraft NM radius rings (3 / 5 / 10 NM) — Advanced panel |
+| **Day / Night terminator** | Solar overlay with 10-min auto-refresh — D/N toggle |
+| **Center frequencies** | ARTCC primary frequency label at centroid — FREQ toggle |
 | **Flight detail** | Squawk, vertical rate, lat/lon, enriched airline + route data |
 | **Emergency alerts** | Automatic 7500 / 7600 / 7700 squawk detection + flash |
 | **Altitude filter** | ALL / LOW (surface–FL180) / HIGH (FL180+) |
@@ -53,10 +85,12 @@ A real-time aircraft tracking display styled after FAA STARS/ERAM en-route radar
 <!-- Animated radar splash with rotating sweep, blip dots, and region selector -->
 
 ### Full Radar Overview
+
 ![Radar Overview](docs/screenshots/full-radar-overview.png)
 <!-- Full radar with blips, sweep line, range rings, data tags, airspace overlays -->
 
 ### Flight Detail Panel
+
 ![Flight Detail Panel](docs/screenshots/flight-detail.png)
 <!-- Right-side panel open on a selected aircraft showing enriched data -->
 
@@ -64,19 +98,21 @@ A real-time aircraft tracking display styled after FAA STARS/ERAM en-route radar
 
 ## Stack
 
-```
+```text
 React 18 + Vite 5        — SPA framework
 MapLibre GL JS           — WebGL radar canvas (no tile server)
 Zustand                  — Global state
-@turf/turf               — Range rings, azimuth lines, NM circles
+@turf/turf               — Range rings, azimuth lines, NM circles, track vectors
+suncalc                  — Solar terminator calculation (local, no API)
 CSS Modules              — Scoped component styles
 CSS Custom Properties    — Design token system
 adsb.lol                 — Live ADS-B aircraft data
 OpenAIP                  — Airspace boundaries (Class A/B/C/D, MOA, Restricted, etc.)
 AviationStack            — Flight enrichment (airline, route, aircraft type)
-aviationweather.gov      — SIGMET / AIRMET hazardous weather data
+aviationweather.gov      — METAR / TAF + SIGMET / AIRMET hazardous weather
+open-meteo.com           — Backup weather (METAR fallback, no key required)
 OurAirports              — VOR / NDB / DME navaid data (static)
-Cloudflare Workers       — CORS proxy for adsb.lol + aviationweather.gov
+Cloudflare Workers       — CORS proxy for external APIs
 GitHub Actions           — CI/CD → GitHub Pages
 ```
 
@@ -85,7 +121,7 @@ GitHub Actions           — CI/CD → GitHub Pages
 ## Regions
 
 | Code | Center | Group |
-|------|--------|-------|
+| --- | --- | --- |
 | ZLA | Los Angeles Center | North America |
 | ZNY | New York Center | North America |
 | ZSE | Seattle Center | North America |
@@ -97,40 +133,6 @@ GitHub Actions           — CI/CD → GitHub Pages
 
 ---
 
-## Running Locally
-
-```bash
-git clone https://github.com/mello-io/centerscope.git
-cd centerscope
-npm install
-```
-
-Create a `.env` file (see `.env.example`):
-
-```env
-VITE_WORKER_URL=https://your-worker.workers.dev
-VITE_OPENAIP_KEY=your_openaip_key
-VITE_AVIATIONSTACK_KEY=your_aviationstack_key
-```
-
-```bash
-npm run dev
-```
-
-> **Note:** `VITE_OPENAIP_KEY` and `VITE_AVIATIONSTACK_KEY` are optional — the app falls back gracefully to no airspace and blank enrichment if absent. `VITE_WORKER_URL` is required for live flight data and SIGMET/AIRMET weather.
-
-### Cloudflare Worker
-
-The Worker proxies two external APIs that don't send CORS headers on browser requests:
-
-- `GET /aircraft/?lat=…` → adsb.lol live positions
-- `GET /wx/sigmet` → aviationweather.gov SIGMETs
-- `GET /wx/airmet` → aviationweather.gov AIRMETs
-
-Deploy the Worker from the `cloudflare/` directory and paste the URL into `VITE_WORKER_URL`.
-
----
-
 ## Architecture
 
 ```
@@ -138,14 +140,18 @@ Browser
   └── React SPA (GitHub Pages)
         ├── LandingPage — animated splash, region picker
         ├── MapLibre GL — WebGL radar canvas
-        ├── Zustand store — aircraft, airspace, weather, navaid state + filters
+        ├── Zustand store — aircraft, airspace, weather, navaid, conflict state
         ├── useAircraftPolling — 12s poll loop
-        │     └── Cloudflare Worker ──► adsb.lol (ADS-B aggregator)
+        │     └── Cloudflare Worker ──► adsb.lol → adsb.fi → airplanes.live
         ├── useWeatherPolling — 5-min poll loop
         │     └── Cloudflare Worker ──► aviationweather.gov (SIGMET/AIRMET)
+        ├── weather.js — METAR/TAF fetch (aviationweather.gov + open-meteo fallback)
+        ├── conflict.js — O(n²) separation check on every poll cycle
+        ├── terminator.js — solar position math (suncalc, local calculation)
         ├── OpenAIP — Class A/B/C/D + MOA/Restricted/Prohibited/Warning
         │             (on region select, cached in localStorage)
         ├── navaids.json — 10,431 VOR/NDB/DME (bundled static)
+        ├── airports.json — large + medium airports (bundled static)
         └── AviationStack — flight enrichment (on aircraft select)
 ```
 
@@ -157,12 +163,15 @@ Browser
 
 | Source | Data | Notes |
 |--------|------|-------|
-| [adsb.lol](https://api.adsb.lol/) | Live ADS-B positions | Via Cloudflare Worker proxy |
+| [adsb.lol](https://api.adsb.lol/) | Live ADS-B positions | Via Cloudflare Worker; failover to adsb.fi + airplanes.live |
+| [aviationweather.gov](https://aviationweather.gov/) | METAR / TAF + SIGMET / AIRMET | Via Cloudflare Worker; refreshed every 5 min |
+| [open-meteo.com](https://open-meteo.com/) | Backup weather | METAR fallback; no API key required |
 | [OpenAIP](https://www.openaip.net/) | Airspace boundaries | Class A–D, MOA, Restricted, Prohibited, Warning |
 | [AviationStack](https://aviationstack.com/) | Flight enrichment | Airline, route, aircraft type; 100 req/month free |
-| [aviationweather.gov](https://aviationweather.gov/) | SIGMET / AIRMET | Via Cloudflare Worker proxy; refreshed every 5 min |
 | [OurAirports](https://ourairports.com/data/) | VOR / NDB / DME navaids | Bundled statically (~10,400 navaids) |
 | [FAA ArcGIS](https://adds-faa.opendata.arcgis.com/) | ARTCC boundaries | Bundled statically |
+| [IVAO US SOP / FAA NASR](https://www.faa.gov/) | Center frequencies | Bundled statically |
+| [suncalc](https://github.com/mourner/suncalc) | Solar terminator | Local calculation, no API |
 | [Natural Earth](https://www.naturalearthdata.com/) | Country / land outlines | Bundled statically |
 
 ---
@@ -176,11 +185,14 @@ Background (water):  #060c14   — deep radar navy
 Land fill:           #060e06   — dark radar green
 Blip:                #00ff41   — phosphor green
 Emergency:           #ff4444   — alert red
+Conflict:            #ff9900   — amber
 Geo outline:         #1a5c1a   — dark geo green
 Class B airspace:    #4fc3f7   — light blue
 Class C airspace:    #81c784   — soft green
 SIGMET:              #ff4444   — red
 AIRMET:              #ffaa00   — amber
+Terminator line:     #ff990060 — amber (dawn/dusk glow)
+Center freq label:   #66aaff   — steel blue
 ```
 
 ---
