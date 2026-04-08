@@ -65,7 +65,7 @@
 }
 
 .compact {
-  max-height: 152px; /* ~4 option rows × 38px */
+  max-height: 320px; /* ~10 option rows × 31px */
   overflow-y: auto;
 }
 
