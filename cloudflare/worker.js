@@ -53,29 +53,31 @@ export default {
       })
     }
 
-    // Flight enrichment — hexdb.io (free, no key) for route + operator
+    // Flight enrichment — adsbdb.com (free, no key) for route + operator + aircraft type
     if (url.pathname === '/enrich') {
       const callsign = url.searchParams.get('callsign')
-      const hex      = url.searchParams.get('hex')   // ICAO24 mode-s hex
-
-      const empty = JSON.stringify({ route: null, aircraft: null })
+      const hex      = url.searchParams.get('hex')
 
       if (!callsign) {
-        return new Response(empty, { status: 200, headers: { ...CORS, 'Content-Type': 'application/json' } })
+        return new Response(JSON.stringify({ flightroute: null, aircraft: null }), {
+          status: 200,
+          headers: { ...CORS, 'Content-Type': 'application/json' },
+        })
       }
 
-      const fetches = [
-        fetch(`https://hexdb.io/callsign-route?callsign=${encodeURIComponent(callsign)}`, { headers: UA })
+      const [csData, acData] = await Promise.all([
+        fetch(`https://api.adsbdb.com/v0/callsign/${encodeURIComponent(callsign)}`, { headers: UA })
           .then(r => r.ok ? r.json() : null).catch(() => null),
         hex
-          ? fetch(`https://hexdb.io/hex/${encodeURIComponent(hex)}`, { headers: UA })
+          ? fetch(`https://api.adsbdb.com/v0/aircraft/${encodeURIComponent(hex)}`, { headers: UA })
               .then(r => r.ok ? r.json() : null).catch(() => null)
           : Promise.resolve(null),
-      ]
+      ])
 
-      const [route, aircraft] = await Promise.all(fetches)
+      const flightroute = csData?.response?.flightroute ?? null
+      const aircraft    = typeof acData?.response === 'object' ? acData.response : null
 
-      return new Response(JSON.stringify({ route, aircraft }), {
+      return new Response(JSON.stringify({ flightroute, aircraft }), {
         status: 200,
         headers: { ...CORS, 'Content-Type': 'application/json' },
       })

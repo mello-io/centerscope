@@ -1,10 +1,10 @@
 /**
- * Flight enrichment service — powered by hexdb.io (free, no key required).
+ * Flight enrichment service — powered by adsbdb.com (free, no key required).
  * Replaces AviationStack (100 calls/month limit).
  *
- * hexdb.io endpoints used (via Cloudflare worker proxy):
- *   /callsign-route?callsign=  → origin/dest IATA codes
- *   /hex/{icao24}              → aircraft type + operator name
+ * adsbdb.com endpoints used (via Cloudflare worker proxy):
+ *   /v0/callsign/{cs}   → airline name + origin/dest with full airport names
+ *   /v0/aircraft/{hex}  → ICAO type designator + registered owner
  *
  * Results are cached in sessionStorage by callsign for the session lifetime.
  */
@@ -45,15 +45,15 @@ export async function enrichFlight(callsign, icao24 = null) {
     const res = await fetch(url.toString(), { signal: AbortSignal.timeout(8_000) })
     if (!res.ok) return null
 
-    const { route, aircraft } = await res.json()
+    const { flightroute: fr, aircraft: ac } = await res.json()
 
     const result = {
-      aircraftType: aircraft?.['ICAO Type Designator'] ?? aircraft?.Type ?? null,
-      airline:      aircraft?.Operator                 ?? null,
-      originIata:   route?.iata_dep                    ?? null,
-      originName:   null,
-      destIata:     route?.iata_arr                    ?? null,
-      destName:     null,
+      aircraftType: ac?.icao_type ?? ac?.type                   ?? null,
+      airline:      fr?.airline?.name                           ?? null,
+      originIata:   fr?.origin?.iata_code                       ?? null,
+      originName:   fr?.origin?.name                            ?? null,
+      destIata:     fr?.destination?.iata_code                  ?? null,
+      destName:     fr?.destination?.name                       ?? null,
     }
 
     // Only cache if we got at least one useful field
@@ -74,7 +74,7 @@ export async function enrichFlight(callsign, icao24 = null) {
  * @property {string|null} aircraftType  ICAO type designator e.g. "B738"
  * @property {string|null} airline       e.g. "American Airlines"
  * @property {string|null} originIata    e.g. "LAX"
- * @property {null}        originName    not provided by hexdb.io
+ * @property {string|null} originName    e.g. "John F Kennedy International Airport"
  * @property {string|null} destIata      e.g. "JFK"
- * @property {null}        destName      not provided by hexdb.io
+ * @property {string|null} destName      e.g. "London Heathrow Airport"
  */
