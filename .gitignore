@@ -23,3 +23,6 @@ npm-debug.log*
 
 # Planning docs — not for public repo
 build/
+
+# Large source data files (extracted into individual per-center files)
+src/data/geojson/centers/Airspace_Boundary.geojson
