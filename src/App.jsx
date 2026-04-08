@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useRef, useState, useEffect, useCallback } from 'react'
 import useRadarStore from './store/radarStore'
 import { useAircraftPolling } from './hooks/useAircraftPolling'
 import { useWeatherPolling } from './hooks/useWeatherPolling'
@@ -13,6 +13,7 @@ import NavaidPopover from './components/NavaidPopover/NavaidPopover'
 import AirportPanel from './components/AirportPanel/AirportPanel'
 import AdvancedPanel from './components/AdvancedPanel/AdvancedPanel'
 import LandingPage from './components/LandingPage/LandingPage'
+import BootScreen from './components/BootScreen/BootScreen'
 import FooterBar from './components/FooterBar/FooterBar'
 import styles from './App.module.css'
 
@@ -20,7 +21,19 @@ export default function App() {
   useAircraftPolling()
   useWeatherPolling()
   const selectedRegion = useRadarStore((s) => s.selectedRegion)
-  const mapRef = useRef(null)
+  const mapRef         = useRef(null)
+  const prevRegionRef  = useRef(null)
+  const [showBoot, setShowBoot] = useState(false)
+
+  // Fire boot only on landing-page → radar transition (null → region)
+  useEffect(() => {
+    if (prevRegionRef.current === null && selectedRegion !== null) {
+      setShowBoot(true)
+    }
+    prevRegionRef.current = selectedRegion
+  }, [selectedRegion])
+
+  const handleBootComplete = useCallback(() => setShowBoot(false), [])
 
   if (!selectedRegion) {
     return <LandingPage />
@@ -43,6 +56,13 @@ export default function App() {
 
       <BottomControls />
       <FooterBar />
+
+      {showBoot && (
+        <BootScreen
+          region={selectedRegion}
+          onBootComplete={handleBootComplete}
+        />
+      )}
     </div>
   )
 }
