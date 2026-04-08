@@ -42,7 +42,7 @@ function RadarLogo() {
 
 export default function LandingPage() {
   return (
-    <div className={styles.page}>
+    <main className={styles.page}>
       <div className={styles.scanlines} aria-hidden="true" />
       <div className={styles.content}>
         <RadarLogo />
@@ -53,6 +53,6 @@ export default function LandingPage() {
           <RegionSelector compact />
         </div>
       </div>
-    </div>
+    </main>
   )
 }
