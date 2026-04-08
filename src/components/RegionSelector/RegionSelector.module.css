@@ -9,6 +9,7 @@
 .trigger {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 8px;
   padding: 6px 12px;
   width: 100%;
