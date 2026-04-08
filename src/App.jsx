@@ -17,7 +17,18 @@ import BootScreen from './components/BootScreen/BootScreen'
 import FooterBar from './components/FooterBar/FooterBar'
 import WebGLFallback from './components/WebGLFallback/WebGLFallback'
 import styles from './App.module.css'
-import maplibregl from 'maplibre-gl'
+
+function isWebGLSupported() {
+  try {
+    const canvas = document.createElement('canvas')
+    return !!(
+      window.WebGLRenderingContext &&
+      (canvas.getContext('webgl') || canvas.getContext('experimental-webgl'))
+    )
+  } catch {
+    return false
+  }
+}
 
 export default function App() {
   useAircraftPolling()
@@ -37,7 +48,7 @@ export default function App() {
 
   const handleBootComplete = useCallback(() => setShowBoot(false), [])
 
-  if (!maplibregl.supported()) {
+  if (!isWebGLSupported()) {
     return <WebGLFallback />
   }
 
