@@ -15,7 +15,9 @@ import AdvancedPanel from './components/AdvancedPanel/AdvancedPanel'
 import LandingPage from './components/LandingPage/LandingPage'
 import BootScreen from './components/BootScreen/BootScreen'
 import FooterBar from './components/FooterBar/FooterBar'
+import WebGLFallback from './components/WebGLFallback/WebGLFallback'
 import styles from './App.module.css'
+import maplibregl from 'maplibre-gl'
 
 export default function App() {
   useAircraftPolling()
@@ -34,6 +36,10 @@ export default function App() {
   }, [selectedRegion])
 
   const handleBootComplete = useCallback(() => setShowBoot(false), [])
+
+  if (!maplibregl.supported()) {
+    return <WebGLFallback />
+  }
 
   if (!selectedRegion) {
     return <LandingPage />

@@ -44,7 +44,7 @@ export async function fetchAirspaces(bounds, regionId) {
   if (!import.meta.env.VITE_WORKER_URL) return null
 
   const cacheKey = `${CACHE_PREFIX}${regionId}`
-  const cached = sessionStorage.getItem(cacheKey)
+  const cached = (() => { try { return sessionStorage.getItem(cacheKey) } catch { return null } })()
   if (cached) {
     try { return JSON.parse(cached) } catch { /* corrupt — re-fetch */ }
   }

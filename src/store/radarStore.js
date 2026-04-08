@@ -137,7 +137,7 @@ const useRadarStore = create((set, get) => ({
   toggleAdvancedPanel: () => set((s) => ({ showAdvancedPanel: !s.showAdvancedPanel })),
   setAdvancedFeature: (key, value) => set((s) => {
     const next = { ...s.advancedFeatures, [key]: value }
-    sessionStorage.setItem('advancedFeatures', JSON.stringify(next))
+    try { sessionStorage.setItem('advancedFeatures', JSON.stringify(next)) } catch { /* private mode */ }
     return { advancedFeatures: next }
   }),
   toggleNavaids:    ()      => set((s) => ({ showNavaids: !s.showNavaids })),
