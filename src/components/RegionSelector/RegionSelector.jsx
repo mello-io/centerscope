@@ -120,13 +120,14 @@ export default function RegionSelector({ compact = false }) {
               <ul role="presentation">
                 {regions.map((r) => {
                   const isSelected = selectedRegion?.id === r.id
+                  const isViewOnly = !!r.viewOnly
                   return (
                     <li
                       key={r.id}
                       role="option"
                       aria-selected={isSelected}
                       tabIndex={0}
-                      className={`${styles.option} ${isSelected ? styles.optionSelected : ''}`}
+                      className={`${styles.option} ${isSelected ? styles.optionSelected : ''} ${isViewOnly ? styles.optionViewOnly : ''}`}
                       onClick={() => select(r)}
                       onKeyDown={(e) => {
                         if (e.key === 'Enter' || e.key === ' ') {
@@ -137,6 +138,9 @@ export default function RegionSelector({ compact = false }) {
                     >
                       <span className={styles.optionCode}>{r.icaoCode}</span>
                       <span className={styles.optionName}>{r.name}</span>
+                      {isViewOnly && (
+                        <span className={styles.viewOnlyBadge}>VIEW ONLY</span>
+                      )}
                     </li>
                   )
                 })}

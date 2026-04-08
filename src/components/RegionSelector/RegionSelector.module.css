@@ -131,3 +131,28 @@
 .optionSelected .optionName {
   color: inherit;
 }
+
+/* ── View-only (Canadian FIR) entries ───────────────────────── */
+.optionViewOnly {
+  color: var(--ui-text-muted);
+  opacity: 0.7;
+}
+
+.optionViewOnly:hover,
+.optionViewOnly:focus-visible {
+  background: #0f1f0f;
+  color: var(--ui-text-muted);
+  opacity: 0.9;
+}
+
+.viewOnlyBadge {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  letter-spacing: 0.08em;
+  color: var(--ui-text-muted);
+  border: 1px solid var(--panel-border);
+  border-radius: 2px;
+  padding: 1px 4px;
+  white-space: nowrap;
+  align-self: center;
+}
