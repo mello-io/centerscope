@@ -20,6 +20,7 @@
 .fadeout {
   animation: bootFadeOut 400ms ease-out forwards;
   pointer-events: none;
+  will-change: opacity;
 }
 
 @keyframes bootFadeOut {
@@ -56,12 +57,12 @@
   fill: none;
   stroke: var(--geo-outline);
   stroke-width: 1;
-  animation: drawRing 300ms ease-out forwards;
+  animation: drawRing 600ms ease-out forwards;
 }
 
 .ring1 { animation-delay:   0ms; }
-.ring2 { animation-delay: 200ms; }
-.ring3 { animation-delay: 400ms; }
+.ring2 { animation-delay: 400ms; }
+.ring3 { animation-delay: 800ms; }
 
 @keyframes drawRing {
   to { stroke-dashoffset: 0; }
@@ -71,7 +72,8 @@
 .sweepGroup {
   transform-box: view-box;
   transform-origin: 50% 50%;
-  animation: rotateSweep 800ms ease-in forwards;
+  animation: rotateSweep 1400ms ease-in forwards;
+  will-change: transform;
 }
 
 @keyframes rotateSweep {
@@ -124,8 +126,8 @@
 }
 
 @keyframes textFadeIn {
-  from { opacity: 0; transform: translateX(-50%) translateY(4px); }
-  to   { opacity: 1; transform: translateX(-50%) translateY(0); }
+  from { opacity: 0; }
+  to   { opacity: 1; }
 }
 
 /* ── Reduced motion ──────────────────────────────────────────── */
@@ -135,6 +137,5 @@
   }
   .facilityText {
     opacity: 1;
-    transform: translateX(-50%);
   }
 }

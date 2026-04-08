@@ -5,13 +5,13 @@ import styles from './BootScreen.module.css'
 // ── Timeline ───────────────────────────────────────────────────
 const TIMELINE = [
   { step: 'flash',    delay: 0 },
-  { step: 'facility', delay: 100 },
-  { step: 'rings',    delay: 400 },
-  { step: 'sweep',    delay: 1000 },
-  { step: 'boundary', delay: 1400 },
-  { step: 'ready',    delay: 2000 },
-  { step: 'fadeout',  delay: 2400 },
-  { step: 'done',     delay: 2800 },
+  { step: 'facility', delay: 150 },
+  { step: 'rings',    delay: 1000 },
+  { step: 'sweep',    delay: 2200 },
+  { step: 'boundary', delay: 3600 },
+  { step: 'ready',    delay: 5200 },
+  { step: 'fadeout',  delay: 6200 },
+  { step: 'done',     delay: 6800 },
 ]
 
 // ── SVG constants ──────────────────────────────────────────────
