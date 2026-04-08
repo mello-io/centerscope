@@ -289,7 +289,12 @@ const RadarDisplay = forwardRef(function RadarDisplay(_, ref) {
     mapRef.current = map
     // Update imperative handle after map is created
     if (ref && typeof ref === 'object') ref.current = { current: map }
-    return () => { map.remove(); mapRef.current = null }
+
+    // Resize map when container dimensions change
+    const ro = new ResizeObserver(() => map.resize())
+    ro.observe(mapContainer.current)
+
+    return () => { ro.disconnect(); map.remove(); mapRef.current = null }
   }, [selectAircraft, clearSelection, selectWx, clearWx, selectNavaid, clearNavaid, selectAirport, clearAirport, ref])
 
   // ── Region change → fly + reload boundary / rings ──────────

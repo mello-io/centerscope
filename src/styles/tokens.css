@@ -80,4 +80,13 @@
 
   /* ── Transitions ─────────────────────────────────────────── */
   --panel-transition: transform 0.25s ease;
+
+  /* ── Breakpoints (reference values — use in media queries) ── */
+  --bp-mobile-sm:  375px;
+  --bp-mobile:     390px;
+  --bp-mobile-lg:  430px;
+  --bp-tablet:     768px;
+  --bp-tablet-lg:  1024px;
+  --bp-desktop:    1280px;
+  --bp-desktop-lg: 1440px;
 }

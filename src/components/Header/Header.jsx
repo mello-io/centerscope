@@ -38,6 +38,7 @@ export default function Header({ mapRef }) {
   const setRegion      = useRadarStore((s) => s.setRegion)
   const clock          = useClock()
   const [showAbout, setShowAbout] = useState(false)
+  const [selectorOpen, setSelectorOpen] = useState(false)
 
   function resetToLanding() {
     setRegion(null)
@@ -58,6 +59,7 @@ export default function Header({ mapRef }) {
     <>
     {showAbout && <AboutModal onClose={() => setShowAbout(false)} />}
     <header className={styles.header}>
+      {/* Desktop / tablet wordmark */}
       <button
         className={styles.wordmark}
         onClick={resetToLanding}
@@ -66,6 +68,17 @@ export default function Header({ mapRef }) {
         type="button"
       >
         CENTERSCOPE
+      </button>
+
+      {/* Mobile monogram */}
+      <button
+        className={styles.monogram}
+        onClick={resetToLanding}
+        title="Return to home"
+        aria-label="CenterScope — return to home"
+        type="button"
+      >
+        CS
       </button>
 
       <span className={styles.regionLabel} aria-label="Active region">

@@ -1,4 +1,6 @@
+import { useState } from 'react'
 import useRadarStore from '../../store/radarStore'
+import { useMediaQuery } from '../../hooks/useMediaQuery'
 import styles from './BottomControls.module.css'
 
 const ALT_OPTIONS = [
@@ -30,6 +32,10 @@ const CLASS_COLORS = {
 }
 
 export default function BottomControls() {
+  const isMobile = useMediaQuery('(max-width: 767px)')
+  const isTablet = useMediaQuery('(min-width: 768px) and (max-width: 1279px)')
+  const [drawerOpen, setDrawerOpen] = useState(false)
+  const [moreOpen,   setMoreOpen]   = useState(false)
   const showRangeRings     = useRadarStore((s) => s.showRangeRings)
   const showGround         = useRadarStore((s) => s.showGround)
   const altitudeFilter     = useRadarStore((s) => s.altitudeFilter)
@@ -63,173 +69,121 @@ export default function BottomControls() {
     ? 'UPD ' + new Date(lastUpdated).toISOString().substring(11, 19) + 'Z'
     : 'NO DATA'
 
-  return (
-    <div className={styles.wrap}>
-      {/* ── WX type sub-row (visible when WX is on) ─────────────── */}
+  // ── Shared toggle buttons (used in both desktop bar and mobile drawer)
+  const primaryBtns = (
+    <>
+      <button className={`${styles.btn} ${showAirspace ? styles.active : ''}`} onClick={toggleAirspace} aria-pressed={showAirspace} aria-label="Toggle airspace" type="button">AIRSPACE</button>
+      <button className={`${styles.btn} ${showAirports ? styles.active : ''}`} onClick={toggleAirports} aria-pressed={showAirports} aria-label="Toggle airports" type="button">APT</button>
+      <button className={`${styles.btn} ${showNavaids  ? styles.active : ''}`} onClick={toggleNavaids}  aria-pressed={showNavaids}  aria-label="Toggle navaids"  type="button">NAV</button>
+      <button className={`${styles.btn} ${showWeather  ? styles.active : ''}`} onClick={toggleWeather}  aria-pressed={showWeather}  aria-label="Toggle weather"  type="button">WX</button>
+    </>
+  )
+
+  const secondaryBtns = (
+    <>
+      <button className={`${styles.btn} ${showRangeRings ? styles.active : ''}`} onClick={toggleRangeRings} aria-pressed={showRangeRings} aria-label="Toggle range rings"  type="button">RINGS</button>
+      <button className={`${styles.btn} ${showGround     ? styles.active : ''}`} onClick={toggleGround}     aria-pressed={showGround}     aria-label="Toggle ground"       type="button">GND</button>
+      <button className={`${styles.btn} ${showFreq       ? styles.active : ''}`} onClick={toggleFreq}       aria-pressed={showFreq}       aria-label="Toggle freq labels"  type="button">FREQ</button>
+      <button className={`${styles.btn} ${showTerminator ? styles.active : ''}`} onClick={toggleTerminator} aria-pressed={showTerminator} aria-label="Toggle day/night"    type="button">D/N</button>
+      <button className={`${styles.btn} ${showAdvancedPanel ? styles.active : ''}`} onClick={toggleAdvancedPanel} aria-pressed={showAdvancedPanel} aria-label="Toggle advanced panel" type="button">ADV</button>
+    </>
+  )
+
+  const subRows = (
+    <>
       {showWeather && (
         <div className={styles.airspaceRow} role="group" aria-label="Weather type filters">
           {WX_TYPES.map(({ key, label, color }) => (
-            <button
-              key={key}
-              className={`${styles.classBtn} ${wxFilter[key] ? styles.classActive : ''}`}
-              style={wxFilter[key] ? { '--cls-color': color } : undefined}
-              onClick={() => toggleWxType(key)}
-              aria-pressed={wxFilter[key]}
-              type="button"
-            >
-              {label}
-            </button>
+            <button key={key} className={`${styles.classBtn} ${wxFilter[key] ? styles.classActive : ''}`} style={wxFilter[key] ? { '--cls-color': color } : undefined} onClick={() => toggleWxType(key)} aria-pressed={wxFilter[key]} type="button">{label}</button>
           ))}
         </div>
       )}
-
-      {/* ── Airspace class sub-row (visible when AIRSPACE is on) ── */}
       {showAirspace && (
         <div className={styles.airspaceRow} role="group" aria-label="Airspace class filters">
           {AIRSPACE_CLASSES.map(({ key, label }) => (
-            <button
-              key={key}
-              className={`${styles.classBtn} ${airspaceFilter[key] ? styles.classActive : ''}`}
-              style={airspaceFilter[key] ? { '--cls-color': CLASS_COLORS[key] } : undefined}
-              onClick={() => toggleAirspaceClass(key)}
-              aria-pressed={airspaceFilter[key]}
-              type="button"
-            >
-              {label}
-            </button>
+            <button key={key} className={`${styles.classBtn} ${airspaceFilter[key] ? styles.classActive : ''}`} style={airspaceFilter[key] ? { '--cls-color': CLASS_COLORS[key] } : undefined} onClick={() => toggleAirspaceClass(key)} aria-pressed={airspaceFilter[key]} type="button">{label}</button>
           ))}
         </div>
       )}
+    </>
+  )
 
-      {/* ── Main controls bar ────────────────────────────────── */}
-      <div className={styles.bar} role="toolbar" aria-label="Radar controls">
-        {/* Range rings toggle */}
-        <button
-          className={`${styles.btn} ${showRangeRings ? styles.active : ''}`}
-          onClick={toggleRangeRings}
-          aria-pressed={showRangeRings}
-          aria-label="Toggle range rings"
-          type="button"
-        >
-          RINGS
-        </button>
+  const altSelect = (
+    <select className={styles.select} value={altitudeFilter} onChange={(e) => setAltitudeFilter(e.target.value)} aria-label="Altitude filter">
+      {ALT_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+    </select>
+  )
 
-        {/* Ground traffic toggle */}
-        <button
-          className={`${styles.btn} ${showGround ? styles.active : ''}`}
-          onClick={toggleGround}
-          aria-pressed={showGround}
-          aria-label="Toggle ground traffic"
-          type="button"
-        >
-          GND
-        </button>
+  const statsRow = (
+    <>
+      {conflicts.length > 0 && <span className={styles.conflict} aria-live="polite">⚠ {conflicts.length} CONFLICT{conflicts.length > 1 ? 'S' : ''}</span>}
+      <span className={styles.stat} aria-label={`${count} aircraft in view`}>{count} ACFT</span>
+      <span className={styles.stat}>{updStr}</span>
+    </>
+  )
 
-        {/* Airspace master toggle */}
-        <button
-          className={`${styles.btn} ${showAirspace ? styles.active : ''}`}
-          onClick={toggleAirspace}
-          aria-pressed={showAirspace}
-          aria-label="Toggle airspace layers"
-          type="button"
-        >
-          AIRSPACE
-        </button>
+  // ── Mobile pull-up drawer ──────────────────────────────────────
+  if (isMobile) {
+    return (
+      <div className={`${styles.wrap} ${styles.mobileWrap} ${drawerOpen ? styles.drawerOpen : ''}`}>
+        {/* Collapsed strip — always visible */}
+        <div className={styles.mobileBar}>
+          <button className={styles.drawerHandle} onClick={() => setDrawerOpen(v => !v)} aria-label={drawerOpen ? 'Collapse controls' : 'Expand controls'} type="button">
+            <span className={styles.drawerChevron}>{drawerOpen ? '▼' : '▲'}</span>
+            <span className={styles.drawerLabel}>CONTROLS</span>
+          </button>
+          <div className={styles.spacer} />
+          {conflicts.length > 0 && <span className={styles.conflict} aria-live="polite">⚠ {conflicts.length}</span>}
+          <span className={styles.stat}>{count} ACFT</span>
+        </div>
 
-        {/* Airport toggle */}
-        <button
-          className={`${styles.btn} ${showAirports ? styles.active : ''}`}
-          onClick={toggleAirports}
-          aria-pressed={showAirports}
-          aria-label="Toggle airport pins"
-          type="button"
-        >
-          APT
-        </button>
-
-        {/* Navaid toggle */}
-        <button
-          className={`${styles.btn} ${showNavaids ? styles.active : ''}`}
-          onClick={toggleNavaids}
-          aria-pressed={showNavaids}
-          aria-label="Toggle navaid overlay"
-          type="button"
-        >
-          NAV
-        </button>
-
-        {/* Weather toggle */}
-        <button
-          className={`${styles.btn} ${showWeather ? styles.active : ''}`}
-          onClick={toggleWeather}
-          aria-pressed={showWeather}
-          aria-label="Toggle weather overlay"
-          type="button"
-        >
-          WX
-        </button>
-
-        {/* Center frequency label toggle */}
-        <button
-          className={`${styles.btn} ${showFreq ? styles.active : ''}`}
-          onClick={toggleFreq}
-          aria-pressed={showFreq}
-          aria-label="Toggle center frequency labels"
-          type="button"
-        >
-          FREQ
-        </button>
-
-        {/* Day/Night terminator toggle */}
-        <button
-          className={`${styles.btn} ${showTerminator ? styles.active : ''}`}
-          onClick={toggleTerminator}
-          aria-pressed={showTerminator}
-          aria-label="Toggle day/night terminator"
-          type="button"
-        >
-          D/N
-        </button>
-
-        {/* Altitude filter */}
-        <select
-          className={styles.select}
-          value={altitudeFilter}
-          onChange={(e) => setAltitudeFilter(e.target.value)}
-          aria-label="Altitude filter"
-        >
-          {ALT_OPTIONS.map((o) => (
-            <option key={o.value} value={o.value}>{o.label}</option>
-          ))}
-        </select>
-
-        <div className={styles.spacer} />
-
-        {/* Advanced features toggle */}
-        <button
-          className={`${styles.btn} ${showAdvancedPanel ? styles.active : ''}`}
-          onClick={toggleAdvancedPanel}
-          aria-pressed={showAdvancedPanel}
-          aria-label="Toggle advanced display panel"
-          type="button"
-        >
-          ADV
-        </button>
-
-        {/* Conflict indicator — only shown when active */}
-        {conflicts.length > 0 && (
-          <span className={styles.conflict} aria-live="polite">
-            ⚠ {conflicts.length} CONFLICT{conflicts.length > 1 ? 'S' : ''}
-          </span>
+        {/* Expanded drawer content */}
+        {drawerOpen && (
+          <div className={styles.drawerContent} role="toolbar" aria-label="Radar controls">
+            {subRows}
+            <div className={styles.drawerGrid}>
+              {primaryBtns}
+              {secondaryBtns}
+              {altSelect}
+            </div>
+            <div className={styles.drawerStats}>{statsRow}</div>
+          </div>
         )}
+      </div>
+    )
+  }
 
-        {/* Aircraft count */}
-        <span className={styles.stat} aria-label={`${count} aircraft in view`}>
-          {count} ACFT
-        </span>
+  // ── Tablet — primary bar + MORE overflow ──────────────────────
+  if (isTablet) {
+    return (
+      <div className={styles.wrap}>
+        {subRows}
+        <div className={styles.bar} role="toolbar" aria-label="Radar controls">
+          {primaryBtns}
+          {altSelect}
+          <button className={`${styles.btn} ${moreOpen ? styles.active : ''}`} onClick={() => setMoreOpen(v => !v)} aria-expanded={moreOpen} type="button">MORE ▾</button>
+          <div className={styles.spacer} />
+          {statsRow}
+        </div>
+        {moreOpen && (
+          <div className={styles.airspaceRow} role="toolbar" aria-label="More controls">
+            {secondaryBtns}
+          </div>
+        )}
+      </div>
+    )
+  }
 
-        {/* Last update timestamp */}
-        <span className={styles.stat}>{updStr}</span>
+  // ── Desktop ───────────────────────────────────────────────────
+  return (
+    <div className={styles.wrap}>
+      {subRows}
+      <div className={styles.bar} role="toolbar" aria-label="Radar controls">
+        {primaryBtns}
+        {secondaryBtns}
+        {altSelect}
+        <div className={styles.spacer} />
+        {statsRow}
       </div>
     </div>
   )

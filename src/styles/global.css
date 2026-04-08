@@ -4,6 +4,15 @@
 
 @import './tokens.css';
 
+/* ── Custom scrollbar — green on black ─────────────────────── */
+::-webkit-scrollbar       { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: #060e06; }
+::-webkit-scrollbar-thumb { background: #00ff41; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #00e639; }
+::-webkit-scrollbar-corner { background: #060e06; }
+
+* { scrollbar-width: thin; scrollbar-color: #00ff41 #060e06; }
+
 /* ── Reset ─────────────────────────────────────────────────── */
 *, *::before, *::after {
   box-sizing: border-box;

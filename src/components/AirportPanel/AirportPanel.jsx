@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from 'react'
 import useRadarStore from '../../store/radarStore'
+import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { fetchMetar, fetchTaf } from '../../services/weather'
 import styles from './AirportPanel.module.css'
 
@@ -17,6 +18,10 @@ export default function AirportPanel() {
   const [taf,       setTaf]       = useState(null)
   const [loading,   setLoading]   = useState(false)
   const [refreshing, setRefreshing] = useState(false)
+  const isMobile  = useMediaQuery('(max-width: 767px)')
+  const [collapsed, setCollapsed] = useState(true)
+
+  useEffect(() => { setCollapsed(isMobile) }, [isMobile, selectedAirport?.ident])
 
   const load = useCallback(async (airport, isRefresh = false) => {
     isRefresh ? setRefreshing(true) : setLoading(true)
@@ -82,11 +87,32 @@ export default function AirportPanel() {
   return (
     <aside
       ref={panelRef}
-      className={styles.panel}
+      className={`${styles.panel} ${isMobile ? styles.sheet : ''} ${isMobile && collapsed ? styles.collapsed : ''}`}
       tabIndex={-1}
       role="complementary"
       aria-label={`Airport details for ${ap.ident}`}
     >
+      {/* Mobile drag handle */}
+      {isMobile && (
+        <button
+          className={styles.sheetHandle}
+          onClick={() => setCollapsed(v => !v)}
+          aria-label={collapsed ? 'Expand airport details' : 'Collapse airport details'}
+          type="button"
+        >
+          <span className={styles.handleBar} />
+          <span className={styles.handleSummary}>
+            {ap.ident}
+            {cat && <span className={`${styles.handleCat} ${styles[`cat${cat}`]}`}>{cat}</span>}
+            {windStr && <span className={styles.handleMeta}>{windStr}</span>}
+          </span>
+          <span className={styles.handleChevron}>{collapsed ? '▲' : '▼'}</span>
+        </button>
+      )}
+
+      {/* Panel body */}
+      <div className={`${styles.body} ${isMobile && collapsed ? styles.bodyHidden : ''}`}>
+
       {/* Header */}
       <div className={styles.header}>
         <div>
@@ -190,6 +216,7 @@ export default function AirportPanel() {
           {metar?.obsTime ? `UPD: ${metar.obsTime.substring(11, 16)} UTC` : ''}
         </span>
       </div>
+      </div>{/* end .body */}
     </aside>
   )
 }

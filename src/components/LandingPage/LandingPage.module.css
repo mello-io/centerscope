@@ -35,8 +35,8 @@
 
 /* ── Radar logo ────────────────────────────────────────────── */
 .logo {
-  width: 140px;
-  height: 140px;
+  width: clamp(90px, 12vw, 140px);
+  height: clamp(90px, 12vw, 140px);
   margin-bottom: 24px;
 }
 
@@ -100,6 +100,13 @@
 .selector {
   animation: fadeIn 0.5s 0.5s ease-out both;
   opacity: 0;
+  width: 100%;
+  max-width: 340px;
+}
+
+@media (max-width: 767px) {
+  .selector { max-width: 100%; padding: 0 24px; }
+  .tagline  { font-size: 12px; margin-bottom: 20px; }
 }
 
 @keyframes fadeUp {

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import useRadarStore from '../../store/radarStore'
+import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { enrichFlight } from '../../services/aviationstack'
 import { formatAltitude, msToKnots, formatVerticalRate } from '../../utils/geo'
 import { isEmergency, getSquawkLabel } from '../../utils/squawk'
@@ -12,8 +13,13 @@ export default function FlightDetailPanel() {
   const conflicts        = useRadarStore((s) => s.conflicts)
   const panelRef         = useRef(null)
 
-  const [enriched, setEnriched] = useState(null)
+  const [enriched, setEnriched]   = useState(null)
   const [enriching, setEnriching] = useState(false)
+  const isMobile    = useMediaQuery('(max-width: 767px)')
+  const [collapsed, setCollapsed] = useState(true)
+
+  // Expand automatically on desktop, collapse by default on mobile
+  useEffect(() => { setCollapsed(isMobile) }, [isMobile, selectedAircraft?.icao24])
 
   // Fetch enrichment whenever a new aircraft is selected
   useEffect(() => {
@@ -72,11 +78,30 @@ export default function FlightDetailPanel() {
   return (
     <aside
       ref={panelRef}
-      className={styles.panel}
+      className={`${styles.panel} ${isMobile ? styles.sheet : ''} ${isMobile && collapsed ? styles.collapsed : ''}`}
       tabIndex={-1}
       role="complementary"
       aria-label={`Flight details for ${ac.callsign ?? ac.icao24}`}
     >
+      {/* Mobile drag handle — tap to expand/collapse */}
+      {isMobile && (
+        <button
+          className={styles.sheetHandle}
+          onClick={() => setCollapsed(v => !v)}
+          aria-label={collapsed ? 'Expand flight details' : 'Collapse flight details'}
+          type="button"
+        >
+          <span className={styles.handleBar} />
+          <span className={styles.handleSummary}>
+            {ac.callsign ?? ac.icao24}
+            <span className={styles.handleMeta}>{alt} · {spd} · {hdg}</span>
+          </span>
+          <span className={styles.handleChevron}>{collapsed ? '▲' : '▼'}</span>
+        </button>
+      )}
+      {/* Panel body — hidden when collapsed on mobile */}
+      <div className={`${styles.body} ${isMobile && collapsed ? styles.bodyHidden : ''}`}>
+
       {/* Emergency banner */}
       {emergency && (
         <div className={`${styles.emergencyBanner} emergency-flash`} role="alert">
@@ -131,6 +156,7 @@ export default function FlightDetailPanel() {
         <Row label="LON"    value={lon} />
         <Row label="LAST"   value={updTs} small />
       </dl>
+      </div>{/* end .body */}
     </aside>
   )
 }

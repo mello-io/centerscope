@@ -12,6 +12,16 @@
   padding-bottom: 6px;
 }
 
+@media (max-width: 767px) {
+  .panel {
+    right: auto;
+    left: 14px;
+    width: calc(100vw - 28px);
+    max-height: 50vh;
+    overflow-y: auto;
+  }
+}
+
 /* ── Header ─────────────────────────────────────────────────── */
 .header {
   font-family: var(--font-ui);

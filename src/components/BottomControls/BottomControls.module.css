@@ -118,3 +118,76 @@
   letter-spacing: 0.06em;
   white-space: nowrap;
 }
+
+/* ── Mobile pull-up drawer ──────────────────────────────────── */
+.mobileWrap {
+  position: relative;
+}
+
+/* Always-visible collapsed strip */
+.mobileBar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  height: 44px;
+}
+
+.drawerHandle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.drawerChevron {
+  font-size: 9px;
+  color: var(--ui-text-muted);
+}
+
+.drawerLabel {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  color: var(--ui-text-muted);
+}
+
+/* Expanded drawer */
+.drawerContent {
+  border-top: 1px solid var(--panel-border);
+  max-height: 50vh;
+  overflow-y: auto;
+}
+
+.drawerGrid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 14px;
+}
+
+/* Larger touch targets inside drawer */
+.drawerGrid .btn {
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: 11px;
+}
+
+.drawerStats {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 14px 8px;
+  border-top: 1px solid var(--panel-border);
+}
+
+/* ── Touch targets — all buttons min 44px on mobile ────────── */
+@media (max-width: 767px) {
+  .btn     { min-height: 44px; padding: 0 12px; }
+  .classBtn { min-height: 36px; padding: 0 10px; }
+}

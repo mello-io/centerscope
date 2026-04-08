@@ -1,7 +1,7 @@
 .panel {
   position: absolute;
   top: 0;
-  right: 0px;        
+  right: 0;
   bottom: 0;
   width: 240px;
   background: var(--panel-bg);
@@ -12,6 +12,90 @@
   overflow-y: auto;
   outline: none;
   animation: slideIn 0.22s ease forwards;
+}
+
+/* ── Mobile bottom sheet ─────────────────────────────────────── */
+.sheet {
+  top: auto;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  max-height: 70vh;
+  border-left: none;
+  border-top: 1px solid var(--panel-border);
+  border-radius: 10px 10px 0 0;
+  overflow-y: hidden;
+  animation: slideUp 0.22s ease forwards;
+}
+
+.collapsed { max-height: none; overflow: hidden; }
+
+.body { display: flex; flex-direction: column; overflow-y: auto; flex: 1; }
+.bodyHidden { display: none; }
+
+/* ── Sheet handle ────────────────────────────────────────────── */
+.sheetHandle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 14px 8px;
+  background: none;
+  border: none;
+  border-bottom: 1px solid var(--panel-border);
+  cursor: pointer;
+  text-align: left;
+  flex-shrink: 0;
+  position: relative;
+}
+
+.handleBar {
+  display: block;
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 36px;
+  height: 3px;
+  background: var(--panel-border);
+  border-radius: 2px;
+}
+
+.handleSummary {
+  flex: 1;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ui-accent);
+  letter-spacing: 0.06em;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.handleCat {
+  font-size: 9px;
+  border: 1px solid currentColor;
+  border-radius: 2px;
+  padding: 1px 4px;
+}
+
+.handleMeta {
+  font-size: 10px;
+  color: var(--ui-text-muted);
+  letter-spacing: 0.04em;
+}
+
+.handleChevron {
+  font-size: 10px;
+  color: var(--ui-text-muted);
+  flex-shrink: 0;
+}
+
+@keyframes slideUp {
+  from { transform: translateY(100%); opacity: 0; }
+  to   { transform: translateY(0);    opacity: 1; }
 }
 
 @keyframes slideIn {
