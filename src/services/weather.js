@@ -87,7 +87,7 @@ function normalizeMetar(raw) {
 
   return {
     source:         'aviationweather.gov',
-    flightCategory: raw.fltcat ?? null,      // 'VFR' | 'MVFR' | 'IFR' | 'LIFR'
+    flightCategory: raw.fltCat ?? null,      // 'VFR' | 'MVFR' | 'IFR' | 'LIFR'
     wind: {
       direction: wdir,
       variable:  raw.wdir === 'VRB',
