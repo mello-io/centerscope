@@ -28,7 +28,7 @@ export default function FlightDetailPanel() {
     setEnriched(null)
     setEnriching(true)
 
-    enrichFlight(selectedAircraft.callsign)
+    enrichFlight(selectedAircraft.callsign, selectedAircraft.icao24)
       .then(setEnriched)
       .catch(() => setEnriched(null))
       .finally(() => setEnriching(false))
@@ -72,7 +72,7 @@ export default function FlightDetailPanel() {
   const destStr = e?.destIata
     ? `${e.destIata}${e.destName ? ' / ' + e.destName : ''}`
     : enriching ? '…' : '—'
-  const typeStr    = e?.aircraftType ?? (enriching ? '…' : '—')
+  const typeStr    = e?.aircraftType ?? ac.typeCode ?? (enriching ? '…' : '—')
   const airlineStr = e?.airline      ?? (enriching ? '…' : '—')
 
   return (

@@ -53,25 +53,30 @@ export default {
       })
     }
 
-    // Flight enrichment — AviationStack key kept server-side
+    // Flight enrichment — hexdb.io (free, no key) for route + operator
     if (url.pathname === '/enrich') {
       const callsign = url.searchParams.get('callsign')
-      if (!callsign || !env.AVIATIONSTACK_KEY) {
-        return new Response(JSON.stringify({ data: [] }), {
-          status: 200,
-          headers: { ...CORS, 'Content-Type': 'application/json' },
-        })
+      const hex      = url.searchParams.get('hex')   // ICAO24 mode-s hex
+
+      const empty = JSON.stringify({ route: null, aircraft: null })
+
+      if (!callsign) {
+        return new Response(empty, { status: 200, headers: { ...CORS, 'Content-Type': 'application/json' } })
       }
 
-      const upstream = new URL('https://api.aviationstack.com/v1/flights')
-      upstream.searchParams.set('access_key',  env.AVIATIONSTACK_KEY)
-      upstream.searchParams.set('flight_icao', callsign)
-      upstream.searchParams.set('limit',       '1')
+      const fetches = [
+        fetch(`https://hexdb.io/callsign-route?callsign=${encodeURIComponent(callsign)}`, { headers: UA })
+          .then(r => r.ok ? r.json() : null).catch(() => null),
+        hex
+          ? fetch(`https://hexdb.io/hex/${encodeURIComponent(hex)}`, { headers: UA })
+              .then(r => r.ok ? r.json() : null).catch(() => null)
+          : Promise.resolve(null),
+      ]
 
-      const res  = await fetch(upstream.toString(), { headers: UA })
-      const body = await res.text()
-      return new Response(body, {
-        status: res.status,
+      const [route, aircraft] = await Promise.all(fetches)
+
+      return new Response(JSON.stringify({ route, aircraft }), {
+        status: 200,
         headers: { ...CORS, 'Content-Type': 'application/json' },
       })
     }

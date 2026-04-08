@@ -26,6 +26,7 @@ function normalizeAc(ac) {
     heading:       ac.track     ?? null,
     verticalRate:  ac.baro_rate ?? null,
     squawk:        ac.squawk    ?? null,
+    typeCode:      ac.t         ?? null,  // ICAO type designator e.g. "B738"
   }
 }
 
@@ -76,4 +77,5 @@ export async function fetchAircraft(bounds, { includeGround = false } = {}) {
  * @property {number|null}  heading        degrees
  * @property {number|null}  verticalRate   m/s
  * @property {string|null}  squawk
+ * @property {string|null}  typeCode    ICAO type designator e.g. "B738" (from ADS-B t field)
  */
