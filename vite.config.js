@@ -4,7 +4,7 @@ import svgr from 'vite-plugin-svgr'
 
 export default defineConfig({
   plugins: [react(), svgr()],
-  base: '/centerscope/',
+  base: '/',
   build: {
     target: ['chrome90', 'firefox88', 'safari14', 'edge90'],
     rollupOptions: {
