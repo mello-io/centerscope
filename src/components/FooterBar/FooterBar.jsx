@@ -47,9 +47,9 @@ export default function FooterBar() {
 
       {open === 'security' && (
         <Modal title="SECURITY NOTICE" onClose={() => setOpen(null)}>
-          <p>API keys used in this application (OpenAIP, AviationStack) are stored in environment variables and are never committed to the source repository.</p>
+          <p>The OpenAIP key used in this application is stored as a Cloudflare Worker secret and is never exposed to the browser. No API keys are committed to the source repository.</p>
           <p>This application runs entirely in the browser. No user data, flight queries, or personal information is stored or transmitted to any server operated by CenterScope.</p>
-          <p>Data requests are made from your browser to third-party APIs via a Cloudflare Worker proxy. Please review the privacy policies of adsb.lol, OpenAIP, and AviationStack for details on how they handle request data.</p>
+          <p>Data requests are made from your browser to third-party APIs (adsb.lol, adsbdb.com, aviationweather.gov, OpenAIP) via a Cloudflare Worker proxy. Please review the privacy policies of those services for details on how they handle request data.</p>
           <p>Found a security issue? Open an issue at{' '}
             <a href="https://github.com/mello-io/centerscope" target="_blank" rel="noopener noreferrer" className={styles.modalLink}>
               github.com/mello-io/centerscope
