@@ -62,6 +62,7 @@ Overall status: **PASS**
 - [x] https://centerscope.mello-io.workers.dev (Cloudflare Worker — proxies adsb.lol, OpenAIP, METAR)
 - [x] https://api.adsb.lol (fallback if worker URL unset)
 - [x] https://api.open-meteo.com (weather fallback — direct browser call, CORS-enabled)
+- [x] https://fonts.openmaptiles.org (MapLibre glyph tiles — required for aircraft data tag text rendering)
 
 > Note: adsbdb.com, aviationweather.gov, and OpenAIP are called server-side from the
 > Cloudflare Worker. They are not called directly from the browser and do not need
