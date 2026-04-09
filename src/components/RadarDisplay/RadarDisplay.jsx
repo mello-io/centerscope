@@ -1,4 +1,5 @@
 import { useEffect, useRef, useCallback, forwardRef, useImperativeHandle, useMemo } from 'react'
+import posthog from 'posthog-js'
 import maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import * as turf from '@turf/turf'
@@ -210,6 +211,7 @@ const RadarDisplay = forwardRef(function RadarDisplay(_, ref) {
         squawk:       props.squawk,
         onGround:     props.onGround,
       }
+      posthog.capture('aircraft_selected', { callsign: ac.callsign })
       selectAircraft(ac)
     })
 
@@ -253,6 +255,7 @@ const RadarDisplay = forwardRef(function RadarDisplay(_, ref) {
       const props = e.features?.[0]?.properties
       if (!props) return
       e.preventDefault()
+      posthog.capture('airport_selected', { icao: props.ident })
       selectAirport({
         ident:         props.ident,
         name:          props.name,

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import posthog from 'posthog-js'
 import useRadarStore from '../../store/radarStore'
 import RegionSelector from '../RegionSelector/RegionSelector'
 import CallsignSearch from '../CallsignSearch/CallsignSearch'
@@ -41,6 +42,7 @@ export default function Header({ mapRef }) {
   const [selectorOpen, setSelectorOpen] = useState(false)
 
   function resetToLanding() {
+    posthog.capture('reset_to_landing')
     setRegion(null)
   }
 

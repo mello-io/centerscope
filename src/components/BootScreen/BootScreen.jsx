@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
+import posthog from 'posthog-js'
 import useRadarStore from '../../store/radarStore'
 import styles from './BootScreen.module.css'
 
@@ -65,6 +66,10 @@ function projectToBoundaryPath(fc, bounds) {
 
 // ── Component ──────────────────────────────────────────────────
 export default function BootScreen({ region, onBootComplete }) {
+  const wrappedOnBootComplete = useCallback(() => {
+    posthog.capture('boot_complete', { region_id: region.id })
+    onBootComplete()
+  }, [region.id, onBootComplete])
   const aircraft      = useRadarStore(s => s.aircraft)
   const [step, setStep]           = useState('flash')
   const [boundaryD, setBoundaryD] = useState(null)
@@ -107,14 +112,14 @@ export default function BootScreen({ region, onBootComplete }) {
       // Skip steps 1–5, show SYSTEM READY as a static 1s screen
       setStep('ready')
       const t1 = setTimeout(() => setStep('fadeout'), 1000)
-      const t2 = setTimeout(onBootComplete, 1400)
+      const t2 = setTimeout(wrappedOnBootComplete, 1400)
       timersRef.current = [t1, t2]
       return () => timersRef.current.forEach(clearTimeout)
     }
 
     TIMELINE.forEach(({ step: s, delay }) => {
       const t = setTimeout(() => {
-        if (s === 'done') onBootComplete()
+        if (s === 'done') wrappedOnBootComplete()
         else setStep(s)
       }, delay)
       timersRef.current.push(t)
@@ -124,7 +129,7 @@ export default function BootScreen({ region, onBootComplete }) {
       timersRef.current.forEach(clearTimeout)
       timersRef.current = []
     }
-  }, [onBootComplete])
+  }, [wrappedOnBootComplete])
 
   // ── Derived visibility flags ──────────────────────────────────
   const rm          = reducedMotion.current

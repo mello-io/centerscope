@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import posthog from 'posthog-js'
 import useRadarStore from '../../store/radarStore'
 import styles from './AdvancedPanel.module.css'
 
@@ -30,7 +31,7 @@ export default function AdvancedPanel() {
         <div className={styles.rowTop}>
           <button
             className={`${styles.toggle} ${advancedFeatures.trackVectors ? styles.on : ''}`}
-            onClick={() => setAdvancedFeature('trackVectors', !advancedFeatures.trackVectors)}
+            onClick={() => { if (!advancedFeatures.trackVectors) posthog.capture('track_vectors_enabled', { minutes: advancedFeatures.trackVectorMinutes }); setAdvancedFeature('trackVectors', !advancedFeatures.trackVectors) }}
             aria-pressed={advancedFeatures.trackVectors}
             type="button"
           >

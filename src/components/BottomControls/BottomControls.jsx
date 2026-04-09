@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import posthog from 'posthog-js'
 import useRadarStore from '../../store/radarStore'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
 import styles from './BottomControls.module.css'
@@ -69,23 +70,25 @@ export default function BottomControls() {
     ? 'UPD ' + new Date(lastUpdated).toISOString().substring(11, 19) + 'Z'
     : 'NO DATA'
 
+  const track = (feature, enabled) => posthog.capture('feature_toggled', { feature, enabled })
+
   // ── Shared toggle buttons (used in both desktop bar and mobile drawer)
   const primaryBtns = (
     <>
-      <button className={`${styles.btn} ${showAirspace ? styles.active : ''}`} onClick={toggleAirspace} aria-pressed={showAirspace} aria-label="Toggle airspace" type="button">AIRSPACE</button>
-      <button className={`${styles.btn} ${showAirports ? styles.active : ''}`} onClick={toggleAirports} aria-pressed={showAirports} aria-label="Toggle airports" type="button">APT</button>
-      <button className={`${styles.btn} ${showNavaids  ? styles.active : ''}`} onClick={toggleNavaids}  aria-pressed={showNavaids}  aria-label="Toggle navaids"  type="button">NAV</button>
-      <button className={`${styles.btn} ${showWeather  ? styles.active : ''}`} onClick={toggleWeather}  aria-pressed={showWeather}  aria-label="Toggle weather"  type="button">WX</button>
+      <button className={`${styles.btn} ${showAirspace ? styles.active : ''}`} onClick={() => { track('airspace', !showAirspace); toggleAirspace() }} aria-pressed={showAirspace} aria-label="Toggle airspace" type="button">AIRSPACE</button>
+      <button className={`${styles.btn} ${showAirports ? styles.active : ''}`} onClick={() => { track('airports', !showAirports); toggleAirports() }} aria-pressed={showAirports} aria-label="Toggle airports" type="button">APT</button>
+      <button className={`${styles.btn} ${showNavaids  ? styles.active : ''}`} onClick={() => { track('navaids',  !showNavaids);  toggleNavaids()  }} aria-pressed={showNavaids}  aria-label="Toggle navaids"  type="button">NAV</button>
+      <button className={`${styles.btn} ${showWeather  ? styles.active : ''}`} onClick={() => { track('weather',  !showWeather);  toggleWeather()  }} aria-pressed={showWeather}  aria-label="Toggle weather"  type="button">WX</button>
     </>
   )
 
   const secondaryBtns = (
     <>
-      <button className={`${styles.btn} ${showRangeRings ? styles.active : ''}`} onClick={toggleRangeRings} aria-pressed={showRangeRings} aria-label="Toggle range rings"  type="button">RINGS</button>
-      <button className={`${styles.btn} ${showGround     ? styles.active : ''}`} onClick={toggleGround}     aria-pressed={showGround}     aria-label="Toggle ground"       type="button">GND</button>
-      <button className={`${styles.btn} ${showFreq       ? styles.active : ''}`} onClick={toggleFreq}       aria-pressed={showFreq}       aria-label="Toggle freq labels"  type="button">FREQ</button>
-      <button className={`${styles.btn} ${showTerminator ? styles.active : ''}`} onClick={toggleTerminator} aria-pressed={showTerminator} aria-label="Toggle day/night"    type="button">D/N</button>
-      <button className={`${styles.btn} ${showAdvancedPanel ? styles.active : ''}`} onClick={toggleAdvancedPanel} aria-pressed={showAdvancedPanel} aria-label="Toggle advanced panel" type="button">ADV</button>
+      <button className={`${styles.btn} ${showRangeRings ? styles.active : ''}`} onClick={() => { track('range_rings', !showRangeRings); toggleRangeRings() }} aria-pressed={showRangeRings} aria-label="Toggle range rings"  type="button">RINGS</button>
+      <button className={`${styles.btn} ${showGround     ? styles.active : ''}`} onClick={() => { track('ground',      !showGround);     toggleGround()     }} aria-pressed={showGround}     aria-label="Toggle ground"       type="button">GND</button>
+      <button className={`${styles.btn} ${showFreq       ? styles.active : ''}`} onClick={() => { track('freq',        !showFreq);       toggleFreq()       }} aria-pressed={showFreq}       aria-label="Toggle freq labels"  type="button">FREQ</button>
+      <button className={`${styles.btn} ${showTerminator ? styles.active : ''}`} onClick={() => { track('terminator',  !showTerminator); toggleTerminator() }} aria-pressed={showTerminator} aria-label="Toggle day/night"    type="button">D/N</button>
+      <button className={`${styles.btn} ${showAdvancedPanel ? styles.active : ''}`} onClick={() => { if (!showAdvancedPanel) posthog.capture('advanced_panel_opened'); toggleAdvancedPanel() }} aria-pressed={showAdvancedPanel} aria-label="Toggle advanced panel" type="button">ADV</button>
     </>
   )
 

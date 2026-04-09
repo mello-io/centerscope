@@ -76,6 +76,12 @@ export default function AboutModal({ onClose }) {
 
           <p className={styles.meta}>Built by: {APP_AUTHOR}</p>
           <p className={styles.meta}>
+            Contact:{' '}
+            <a href="mailto:info@centerscope.app" className={styles.link}>
+              info@centerscope.app
+            </a>
+          </p>
+          <p className={styles.meta}>
             GitHub:{' '}
             <a
               href="https://github.com/mello-io/centerscope"

@@ -1,4 +1,5 @@
 import { useRef, useState, useCallback, useEffect } from 'react'
+import posthog from 'posthog-js'
 import useRadarStore from '../../store/radarStore'
 import REGIONS from '../../data/regions'
 import styles from './RegionSelector.module.css'
@@ -29,6 +30,7 @@ export default function RegionSelector({ compact = false }) {
     // Debounce rapid selections (e.g. keyboard scrolling through list)
     clearTimeout(debounceRef.current)
     debounceRef.current = setTimeout(() => setRegion(region), DEBOUNCE_MS)
+    posthog.capture('region_selected', { region_id: region.id, region_name: region.name })
     setOpen(false)
     triggerRef.current?.focus()
   }, [setRegion])
