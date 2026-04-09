@@ -4,6 +4,19 @@ import styles from './AboutModal.module.css'
 
 const UPDATE_LOG = [
   {
+    version: '1.3',
+    date:    'April 2026',
+    items: [
+      'Full US ARTCC coverage — all 21 Centers + Canadian FIR reference regions',
+      'Radar boot initialisation animation — CRT startup sequence on region select',
+      'Full responsive layout — tablet, Android, iPhone (390px)',
+      'Cross-browser compatibility — Chrome, Firefox, Safari, Edge',
+      'Flight enrichment via adsbdb.com — no monthly quota',
+      'WebGL fallback component for unsupported browsers',
+      'Content Security Policy (CSP) header',
+    ],
+  },
+  {
     version: '1.2',
     date:    'April 2026',
     items: [
@@ -82,7 +95,7 @@ export default function AboutModal({ onClose }) {
             <li>aviationweather.gov — METAR / TAF + SIGMET / AIRMET</li>
             <li>open-meteo.com — backup weather (METAR fallback)</li>
             <li>OpenAIP — airspace boundaries</li>
-            <li>AviationStack — flight enrichment</li>
+            <li>adsbdb.com — flight enrichment (airline, route, aircraft type)</li>
             <li>OurAirports — navaid data</li>
             <li>FAA ArcGIS Open Data — US ARTCC boundaries</li>
             <li>IVAO US Division SOP / FAA NASR — center frequencies</li>

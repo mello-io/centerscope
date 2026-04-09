@@ -3,7 +3,6 @@
 > **ATC-themed live flight radar — built for aviation nerds.**
 
 ![CenterScope Radar](docs/screenshots/radar-overview.png)
-<!-- Screenshot: full app with blips, sweep line, and data tags visible over ZNY or ZLA -->
 
 A real-time aircraft tracking display styled after FAA STARS/ERAM en-route radar. Select an ARTCC Center from the animated landing page, watch the sweep spin up, and see live flights populate with callsign, altitude, speed, and heading tags — exactly how it looks in an ATC facility.
 
@@ -12,6 +11,17 @@ A real-time aircraft tracking display styled after FAA STARS/ERAM en-route radar
 ---
 
 ## Update Log
+
+### `v1.3` — April 2026
+
+| | |
+| --- | --- |
+| 🗺️ **Full US ARTCC coverage** | All 21 continental US Centers + Canadian FIR reference regions |
+| 🎬 **Radar boot animation** | CRT startup sequence on region select — scan lines, boot text, sweep spin-up |
+| 📱 **Full responsive layout** | Tablet, Android, iPhone (390px) — bottom sheet panels, controls drawer, safe-area support |
+| 🌐 **Cross-browser compatibility** | Chrome, Firefox, Safari, Edge, Samsung Internet — WebGL fallback for unsupported browsers |
+| ✈️ **Unlimited flight enrichment** | Replaced AviationStack (100 req/month) with adsbdb.com — no quota, no key required |
+| 🔒 **Content Security Policy** | CSP meta header — scoped connect-src, worker-src blob: for WebGL |
 
 ### `v1.2` — April 2026
 
@@ -40,7 +50,6 @@ A real-time aircraft tracking display styled after FAA STARS/ERAM en-route radar
 | | |
 | --- | --- |
 | ✈️ **Live ATC radar** | Real aircraft positions every 12 seconds via ADS-B aggregator |
-| 🗺️ **8 ATC regions** | ZLA · ZNY · ZSE · ZDV · ZJX (US) + London · Paris · Melbourne |
 | 🎯 **Radar sweep** | Rotating phosphor sweep with authentic 4s rotation |
 | 🏷️ **Data tags** | Callsign, flight level, speed, heading per aircraft with zoom-aware leader lines |
 | 🚨 **Emergency alerts** | Automatic 7500 / 7600 / 7700 squawk detection + animated flash |
@@ -55,7 +64,8 @@ A real-time aircraft tracking display styled after FAA STARS/ERAM en-route radar
 | | |
 | --- | --- |
 | **Live ADS-B data** | Real aircraft positions updated every 12 seconds via adsb.lol |
-| **8 ATC regions** | ZLA · ZNY · ZSE · ZDV · ZJX (US) · London · Paris · Melbourne |
+| **21 US ARTCC regions** | Full continental US coverage + Canadian FIR reference regions |
+| **Radar boot animation** | CRT startup sequence on every region select |
 | **Radar sweep** | Rotating phosphor sweep line with authentic 4s rotation |
 | **Data tags** | Callsign, flight level, speed, and heading per aircraft |
 | **ARTCC boundaries** | Real FAA boundary data from ArcGIS — not approximations |
@@ -73,7 +83,8 @@ A real-time aircraft tracking display styled after FAA STARS/ERAM en-route radar
 | **Altitude filter** | ALL / LOW (surface–FL180) / HIGH (FL180+) |
 | **Callsign search** | Find and fly to any aircraft by callsign or ICAO hex |
 | **Position trails** | Last 5 position history per aircraft |
-| **Water / land colour** | Dark navy water, dark green land for immediate geographic context |
+| **Responsive** | Full mobile support — bottom sheet panels, controls drawer, touch targets |
+| **WebGL fallback** | Graceful degradation for unsupported browsers |
 
 ---
 
@@ -82,17 +93,33 @@ A real-time aircraft tracking display styled after FAA STARS/ERAM en-route radar
 ### Landing Page
 
 ![Landing Page](docs/screenshots/landing-page.png)
-<!-- Animated radar splash with rotating sweep, blip dots, and region selector -->
 
 ### Full Radar Overview
 
 ![Radar Overview](docs/screenshots/full-radar-overview.png)
-<!-- Full radar with blips, sweep line, range rings, data tags, airspace overlays -->
 
 ### Flight Detail Panel
 
 ![Flight Detail Panel](docs/screenshots/flight-detail.png)
-<!-- Right-side panel open on a selected aircraft showing enriched data -->
+
+### Emergency Squawk 7700 — Live Capture
+
+> WIRE31 — a Raytheon T-6A Texan II over Kansas City Center — squawking 7700 on 2026-04-08.
+
+![Emergency Squawk 7700](docs/screenshots/flight-emergency.png)
+
+---
+
+## Browser Support
+
+| Browser | Status |
+| --- | --- |
+| Chrome 90+ | ✅ Full support |
+| Firefox 88+ | ✅ Full support |
+| Safari 14+ | ✅ Full support (iOS safe-area, dvh fix applied) |
+| Edge 90+ | ✅ Full support |
+| Samsung Internet | ✅ Full support |
+| WebGL unavailable | ⚠️ Fallback screen shown |
 
 ---
 
@@ -108,7 +135,7 @@ CSS Modules              — Scoped component styles
 CSS Custom Properties    — Design token system
 adsb.lol                 — Live ADS-B aircraft data
 OpenAIP                  — Airspace boundaries (Class A/B/C/D, MOA, Restricted, etc.)
-AviationStack            — Flight enrichment (airline, route, aircraft type)
+adsbdb.com               — Flight enrichment (airline, route, aircraft type) — no quota
 aviationweather.gov      — METAR / TAF + SIGMET / AIRMET hazardous weather
 open-meteo.com           — Backup weather (METAR fallback, no key required)
 OurAirports              — VOR / NDB / DME navaid data (static)
@@ -120,16 +147,33 @@ GitHub Actions           — CI/CD → GitHub Pages
 
 ## Regions
 
-| Code | Center | Group |
-| --- | --- | --- |
-| ZLA | Los Angeles Center | North America |
-| ZNY | New York Center | North America |
-| ZSE | Seattle Center | North America |
-| ZDV | Denver Center | North America |
-| ZJX | Jacksonville Center | North America |
-| EGTT | London Centre (NATS) | Europe |
-| LFPG | Paris Centre (CRNA Nord) | Europe |
-| YSSY | Melbourne Centre | Asia-Pacific |
+All 21 continental US Air Route Traffic Control Centers, plus Canadian FIR reference regions.
+
+| Code | Center |
+| --- | --- |
+| ZSE | Seattle Center |
+| ZOA | Oakland Center |
+| ZLA | Los Angeles Center |
+| ZLC | Salt Lake City Center |
+| ZAB | Albuquerque Center |
+| ZDV | Denver Center |
+| ZFW | Fort Worth Center |
+| ZKC | Kansas City Center |
+| ZMP | Minneapolis Center |
+| ZAU | Chicago Center |
+| ZID | Indianapolis Center |
+| ZOB | Cleveland Center |
+| ZNY | New York Center |
+| ZBW | Boston Center |
+| ZDC | Washington Center |
+| ZTL | Atlanta Center |
+| ZME | Memphis Center |
+| ZJX | Jacksonville Center |
+| ZMA | Miami Center |
+| ZHU | Houston Center |
+| ZAN | Anchorage Center |
+
+> Canadian FIRs (CZV, CZE, CZW, CZU, CZY) shown as read-only reference regions.
 
 ---
 
@@ -149,10 +193,10 @@ Browser
         ├── conflict.js — O(n²) separation check on every poll cycle
         ├── terminator.js — solar position math (suncalc, local calculation)
         ├── OpenAIP — Class A/B/C/D + MOA/Restricted/Prohibited/Warning
-        │             (on region select, cached in localStorage)
+        │             (on region select, cached in sessionStorage)
         ├── navaids.json — 10,431 VOR/NDB/DME (bundled static)
         ├── airports.json — large + medium airports (bundled static)
-        └── AviationStack — flight enrichment (on aircraft select)
+        └── adsbdb.com — flight enrichment (on aircraft select, cached in sessionStorage)
 ```
 
 **Why a Cloudflare Worker?** External APIs don't send CORS headers on browser requests. The Worker proxies requests server-side and injects `Access-Control-Allow-Origin: *`. Free tier covers 100k requests/day — well above any realistic usage.
@@ -167,7 +211,7 @@ Browser
 | [aviationweather.gov](https://aviationweather.gov/) | METAR / TAF + SIGMET / AIRMET | Via Cloudflare Worker; refreshed every 5 min |
 | [open-meteo.com](https://open-meteo.com/) | Backup weather | METAR fallback; no API key required |
 | [OpenAIP](https://www.openaip.net/) | Airspace boundaries | Class A–D, MOA, Restricted, Prohibited, Warning |
-| [AviationStack](https://aviationstack.com/) | Flight enrichment | Airline, route, aircraft type; 100 req/month free |
+| [adsbdb.com](https://www.adsbdb.com/) | Flight enrichment | Airline, route, aircraft type; no quota, no key required |
 | [OurAirports](https://ourairports.com/data/) | VOR / NDB / DME navaids | Bundled statically (~10,400 navaids) |
 | [FAA ArcGIS](https://adds-faa.opendata.arcgis.com/) | ARTCC boundaries | Bundled statically |
 | [IVAO US SOP / FAA NASR](https://www.faa.gov/) | Center frequencies | Bundled statically |

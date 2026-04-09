@@ -154,9 +154,10 @@
   color: #060e06;
 }
 
-.badge1_2 { background: var(--ui-accent); }
-.badge1_1 { background: #33bb55; }
-.badge1_0 { background: #1f7a38; color: #a0d4b0; }
+.badge1_3 { background: var(--ui-accent); }
+.badge1_2 { background: #33bb55; }
+.badge1_1 { background: #1f7a38; color: #a0d4b0; }
+.badge1_0 { background: #14572a; color: #8abf9a; }
 
 .logDate {
   font-family: var(--font-mono);
