@@ -453,15 +453,19 @@ const RadarDisplay = forwardRef(function RadarDisplay(_, ref) {
     if (!map) return
 
     const apply = () => {
-      const lineFeatures = conflicts.map((c) => ({
+      // Only show conflicts where both aircraft are currently visible (altitude filter)
+      const visibleIcaos = new Set(filteredAircraft.map((a) => a.icao24))
+      const visibleConflicts = conflicts.filter((c) => visibleIcaos.has(c.a) && visibleIcaos.has(c.b))
+
+      const lineFeatures = visibleConflicts.map((c) => ({
         type: 'Feature',
         geometry: { type: 'LineString', coordinates: [c.posA, c.posB] },
         properties: { icao24A: c.a, icao24B: c.b, distanceNM: c.distanceNM, vertSepFt: c.vertSepFt },
       }))
 
-      const conflictingIcaos = new Set(conflicts.flatMap((c) => [c.a, c.b]))
+      const conflictingIcaos = new Set(visibleConflicts.flatMap((c) => [c.a, c.b]))
       const ringFeatures = Array.from(conflictingIcaos).flatMap((icao) => {
-        const conflict = conflicts.find((c) => c.a === icao || c.b === icao)
+        const conflict = visibleConflicts.find((c) => c.a === icao || c.b === icao)
         const pos = conflict?.a === icao ? conflict.posA : conflict?.posB
         if (!pos) return []
         return [{ type: 'Feature', geometry: { type: 'Point', coordinates: pos }, properties: { icao24: icao } }]
@@ -490,7 +494,7 @@ const RadarDisplay = forwardRef(function RadarDisplay(_, ref) {
     }
 
     map.isStyleLoaded() ? apply() : map.once('idle', apply)
-  }, [conflicts])
+  }, [conflicts, filteredAircraft])
 
   // ── Track vectors ───────────────────────────────────────────
   useEffect(() => {
