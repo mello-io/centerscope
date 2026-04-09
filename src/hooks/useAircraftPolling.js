@@ -25,22 +25,22 @@ export function useAircraftPolling() {
   useEffect(() => {
     if (!selectedRegion) return
 
+    let cancelled = false
     let backoffMs = POLL_INTERVAL_MS
 
     async function poll() {
-      if (!isMountedRef.current) return
+      if (cancelled) return
       setLoading(true)
       try {
         const aircraft = await fetchAircraft(selectedRegion.bounds)
-        if (!isMountedRef.current) return
-        setAircraft(aircraft)           // sets dataStatus internally (live / no-traffic)
-        // Run detection only on airborne aircraft — ground traffic excluded
+        if (cancelled) return   // region changed while fetch was in-flight — discard
+        setAircraft(aircraft)
         const airborne = aircraft.filter((a) => !a.onGround)
         setConflicts(detectConflicts(airborne))
         setLastUpdated(Date.now())
         backoffMs = POLL_INTERVAL_MS
       } catch (err) {
-        if (!isMountedRef.current) return
+        if (cancelled) return
         if (err.status === 429) {
           console.warn('[OpenSky] Rate limited — backing off 30s')
           setDataStatus('rate-limited')
@@ -51,15 +51,18 @@ export function useAircraftPolling() {
           backoffMs = POLL_INTERVAL_MS
         }
       } finally {
-        if (isMountedRef.current) setLoading(false)
+        if (!cancelled) setLoading(false)
       }
 
-      timerRef.current = setTimeout(poll, backoffMs)
+      if (!cancelled) timerRef.current = setTimeout(poll, backoffMs)
     }
 
     clearTimeout(timerRef.current)
     poll()
 
-    return () => clearTimeout(timerRef.current)
+    return () => {
+      cancelled = true
+      clearTimeout(timerRef.current)
+    }
   }, [selectedRegion, setAircraft, setConflicts, setLoading, setLastUpdated, setDataStatus])
 }
