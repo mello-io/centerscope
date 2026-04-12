@@ -9,15 +9,17 @@ export default function SweepLine({ mapRef }) {
   const canvasRef   = useRef(null)
   const rafRef      = useRef(null)
   const startRef    = useRef(null)
-  const regionRef   = useRef(null)   // kept in sync via effect — avoids restarting rAF on region change
+  const regionRef   = useRef(null)
+  const drawRef     = useRef(null)   // stable ref to the draw fn across effects
 
   const selectedRegion = useRadarStore((s) => s.selectedRegion)
+  const lastUpdated    = useRadarStore((s) => s.lastUpdated)
 
-  // Sync region into a ref so the draw loop reads the latest value without restarting
   useEffect(() => {
     regionRef.current = selectedRegion
   }, [selectedRegion])
 
+  // Canvas setup — runs once
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
@@ -35,15 +37,21 @@ export default function SweepLine({ mapRef }) {
 
     function draw(ts) {
       if (!startRef.current) startRef.current = ts
-      const elapsed  = ts - startRef.current
-      const progress = (elapsed % ROTATION_MS) / ROTATION_MS   // 0 → 1
-      const angleDeg = progress * 360 - 90                      // start from north
+      const elapsed = ts - startRef.current
+
+      // One full rotation then stop — clear canvas and bail
+      if (elapsed > ROTATION_MS) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height)
+        return
+      }
+
+      const progress = elapsed / ROTATION_MS        // 0 → 1
+      const angleDeg = progress * 360 - 90          // start from north
       const angleRad = (angleDeg * Math.PI) / 180
 
       const { width, height } = canvas
 
       // ── Resolve sweep origin ──────────────────────────────────
-      // Default: canvas center (before a region is selected or map is ready)
       let cx = width  / 2
       let cy = height / 2
 
@@ -57,7 +65,6 @@ export default function SweepLine({ mapRef }) {
         } catch { /* map not yet loaded — use canvas center */ }
       }
 
-      // Radius: reach the farthest corner of the canvas from the origin
       const r = Math.hypot(
         Math.max(cx, width  - cx),
         Math.max(cy, height - cy)
@@ -72,7 +79,7 @@ export default function SweepLine({ mapRef }) {
         const t       = i / steps
         const a0      = arcStartRad + t * (ARC_DEGREES * Math.PI) / 180
         const a1      = arcStartRad + (t + 1 / steps) * (ARC_DEGREES * Math.PI) / 180
-        const opacity = t * 0.18   // 0 → 0.18 toward the sweep tip
+        const opacity = t * 0.18
 
         ctx.beginPath()
         ctx.moveTo(cx, cy)
@@ -102,13 +109,21 @@ export default function SweepLine({ mapRef }) {
       rafRef.current = requestAnimationFrame(draw)
     }
 
-    rafRef.current = requestAnimationFrame(draw)
+    drawRef.current = draw
 
     return () => {
       cancelAnimationFrame(rafRef.current)
       ro.disconnect()
     }
-  }, [mapRef])  // only runs once — mapRef is stable
+  }, [mapRef])
+
+  // Trigger one sweep each time new data arrives
+  useEffect(() => {
+    if (!lastUpdated || !drawRef.current) return
+    startRef.current = null   // reset animation clock
+    cancelAnimationFrame(rafRef.current)
+    rafRef.current = requestAnimationFrame(drawRef.current)
+  }, [lastUpdated])
 
   return (
     <canvas

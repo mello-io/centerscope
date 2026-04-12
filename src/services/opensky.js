@@ -14,17 +14,24 @@ const BASE_URL = import.meta.env.VITE_WORKER_URL ?? 'https://api.adsb.lol'
  * @returns {Aircraft}
  */
 function normalizeAc(ac) {
+  // adsb.lol returns alt_baro in feet, gs in knots, baro_rate in ft/min.
+  // All downstream utilities (formatAltitude, msToKnots, formatVerticalRate)
+  // and conflict detection expect meters / m/s — convert at the source.
+  const altFt = ac.alt_baro === 'ground' ? 0 : (typeof ac.alt_baro === 'number' ? ac.alt_baro : null)
+  const gsKts = typeof ac.gs        === 'number' ? ac.gs        : null
+  const vsFpm = typeof ac.baro_rate === 'number' ? ac.baro_rate : null
+
   return {
     icao24:        ac.hex?.toLowerCase().trim() ?? null,
     callsign:      ac.flight?.trim() || null,
     originCountry: null,
-    lon:           ac.lon       ?? null,
-    lat:           ac.lat       ?? null,
-    baroAltitude:  ac.alt_baro === 'ground' ? 0 : (ac.alt_baro ?? null),
+    lon:           ac.lon   ?? null,
+    lat:           ac.lat   ?? null,
+    baroAltitude:  altFt != null ? altFt / 3.28084  : null,  // ft  → m
     onGround:      ac.alt_baro === 'ground' || ac.on_ground === true,
-    velocity:      ac.gs        ?? null,
+    velocity:      gsKts != null ? gsKts / 1.94384  : null,  // kts → m/s
     heading:       ac.track     ?? null,
-    verticalRate:  ac.baro_rate ?? null,
+    verticalRate:  vsFpm != null ? vsFpm / 196.85   : null,  // ft/min → m/s
     squawk:        ac.squawk    ?? null,
     typeCode:      ac.t         ?? null,  // ICAO type designator e.g. "B738"
   }
