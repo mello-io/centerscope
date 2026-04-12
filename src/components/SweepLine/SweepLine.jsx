@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import useRadarStore from '../../store/radarStore'
 import styles from './SweepLine.module.css'
 
-const ROTATION_MS = 4000   // full 360° in 4 seconds
+const ROTATION_MS = 12_000  // full 360° = one poll cycle (12s)
 const ARC_DEGREES = 90     // trailing phosphor fade arc
 
 export default function SweepLine({ mapRef }) {
@@ -39,13 +39,7 @@ export default function SweepLine({ mapRef }) {
       if (!startRef.current) startRef.current = ts
       const elapsed = ts - startRef.current
 
-      // One full rotation then stop — clear canvas and bail
-      if (elapsed > ROTATION_MS) {
-        ctx.clearRect(0, 0, canvas.width, canvas.height)
-        return
-      }
-
-      const progress = elapsed / ROTATION_MS        // 0 → 1
+      const progress = (elapsed % ROTATION_MS) / ROTATION_MS  // 0 → 1, loops
       const angleDeg = progress * 360 - 90          // start from north
       const angleRad = (angleDeg * Math.PI) / 180
 
