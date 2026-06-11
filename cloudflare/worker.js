@@ -4,7 +4,7 @@ const CORS = {
   'Access-Control-Allow-Headers': '*',
 }
 
-const UA = { 'User-Agent': 'CenterScope/1.1' }
+const UA = { 'User-Agent': 'CenterScope/1.3' }
 
 async function tryFetch(url) {
   const res = await fetch(url, { headers: UA })
@@ -20,25 +20,26 @@ export default {
 
     const url = new URL(request.url)
 
-    // Aircraft — 3-source failover: adsb.lol → adsb.fi → airplanes.live
+    // Aircraft — 3-source failover: adsb.lol v2 → adsb.fi v2 → adsb.lol legacy
     if (url.pathname.startsWith('/aircraft/')) {
       const lat  = url.searchParams.get('lat')
       const lon  = url.searchParams.get('lon')
       const dist = url.searchParams.get('dist') ?? '250'
-      const km   = Math.round(parseFloat(dist) * 1.852)
 
       const sources = [
-        { url: `https://api.adsb.lol/aircraft/?lat=${lat}&lon=${lon}&dist=${dist}`,  name: 'adsb.lol' },
-        { url: `https://opendata.adsb.fi/api/v3/lat/${lat}/lon/${lon}/dist/${dist}`, name: 'adsb.fi' },
-        { url: `https://api.airplanes.live/v2/point/${lat}/${lon}/${km}`,            name: 'airplanes.live' },
+        { url: `https://api.adsb.lol/v2/lat/${lat}/lon/${lon}/dist/${dist}`,         name: 'adsb.lol' },
+        { url: `https://opendata.adsb.fi/api/v2/lat/${lat}/lon/${lon}/dist/${dist}`, name: 'adsb.fi' },
+        { url: `https://api.adsb.lol/aircraft/?lat=${lat}&lon=${lon}&dist=${dist}`,  name: 'adsb.lol-legacy' },
       ]
 
       let lastError
       for (const src of sources) {
         try {
           const res  = await tryFetch(src.url)
-          const body = await res.text()
-          return new Response(body, {
+          const json = await res.json()
+          // Normalize: adsb.lol uses 'ac', adsb.fi uses 'aircraft'
+          const ac = json.ac ?? json.aircraft ?? []
+          return new Response(JSON.stringify({ ac }), {
             status: 200,
             headers: { ...CORS, 'Content-Type': 'application/json', 'X-Source': src.name },
           })

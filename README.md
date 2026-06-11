@@ -6,7 +6,7 @@
 
 A real-time aircraft tracking display styled after FAA STARS/ERAM en-route radar. Select an ARTCC Center from the animated landing page, watch the sweep spin up, and see live flights populate with callsign, altitude, speed, and heading tags — exactly how it looks in an ATC facility.
 
-**Live:** [mello-io.github.io/centerscope](https://mello-io.github.io/centerscope)
+**Live:** [centerscope.app](https://centerscope.app)
 
 ---
 
@@ -38,7 +38,7 @@ A real-time aircraft tracking display styled after FAA STARS/ERAM en-route radar
 | | |
 | --- | --- |
 | 🔐 **Cloudflare Worker proxy** | All external API calls routed through a Worker — no API keys exposed in the browser |
-| 📡 **3-source ADS-B failover** | adsb.lol → adsb.fi → airplanes.live — automatic fallback if a source is unavailable |
+| 📡 **3-source ADS-B failover** | adsb.lol → adsb.fi → adsb.lol legacy — automatic fallback if a source is unavailable |
 | 🌥️ **SIGMET / AIRMET overlay** | Live hazardous weather polygons (icing, turbulence, IFR, MTN obscuration) from aviationweather.gov |
 | 📍 **VOR / Navaid overlay** | 10,000+ VORs, VOR-DMEs, VORTACs, NDBs, DMEs — click any navaid for ident and frequency |
 | 🟢 **Airspace overlay** | Real Class A / B / C / D, MOA, Restricted, Prohibited, Warning boundaries — toggle per class |
@@ -186,7 +186,7 @@ Browser
         ├── MapLibre GL — WebGL radar canvas
         ├── Zustand store — aircraft, airspace, weather, navaid, conflict state
         ├── useAircraftPolling — 12s poll loop
-        │     └── Cloudflare Worker ──► adsb.lol → adsb.fi → airplanes.live
+        │     └── Cloudflare Worker ──► adsb.lol → adsb.fi → adsb.lol legacy
         ├── useWeatherPolling — 5-min poll loop
         │     └── Cloudflare Worker ──► aviationweather.gov (SIGMET/AIRMET)
         ├── weather.js — METAR/TAF fetch (aviationweather.gov + open-meteo fallback)
@@ -207,7 +207,7 @@ Browser
 
 | Source | Data | Notes |
 |--------|------|-------|
-| [adsb.lol](https://api.adsb.lol/) | Live ADS-B positions | Via Cloudflare Worker; failover to adsb.fi + airplanes.live |
+| [adsb.lol](https://api.adsb.lol/) | Live ADS-B positions | Via Cloudflare Worker; failover to adsb.fi + adsb.lol legacy |
 | [aviationweather.gov](https://aviationweather.gov/) | METAR / TAF + SIGMET / AIRMET | Via Cloudflare Worker; refreshed every 5 min |
 | [open-meteo.com](https://open-meteo.com/) | Backup weather | METAR fallback; no API key required |
 | [OpenAIP](https://www.openaip.net/) | Airspace boundaries | Class A–D, MOA, Restricted, Prohibited, Warning |

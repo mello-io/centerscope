@@ -32,7 +32,7 @@ const UPDATE_LOG = [
     date:    'April 2026',
     items: [
       'Cloudflare Worker proxy — API key security',
-      '3-source ADS-B failover (adsb.lol → adsb.fi → airplanes.live)',
+      '3-source ADS-B failover (adsb.lol → adsb.fi → adsb.lol legacy)',
       'Range rings, altitude filter, trail dots',
       'Data status indicator',
     ],
@@ -82,14 +82,9 @@ export default function AboutModal({ onClose }) {
             </a>
           </p>
           <p className={styles.meta}>
-            GitHub:{' '}
-            <a
-              href="https://github.com/mello-io/centerscope"
-              target="_blank"
-              rel="noopener noreferrer"
-              className={styles.link}
-            >
-              github.com/mello-io/centerscope
+            Web:{' '}
+            <a href="mailto:web@centerscope.app" className={styles.link}>
+              web@centerscope.app
             </a>
           </p>
 

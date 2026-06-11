@@ -42,7 +42,7 @@ export default function FooterBar() {
 
       {open === 'privacy' && (
         <Modal title="PRIVACY POLICY" onClose={() => setOpen(null)}>
-          <p>Last updated: April 2026</p>
+          <p>Last updated: June 2026</p>
           <p><strong>What We Collect</strong></p>
           <p>CenterScope does not collect or store personal information. We use PostHog for anonymous product analytics. PostHog records anonymised usage events (e.g. which region was selected, which features were used). No personally identifiable information is captured. PostHog does not set cookies on your device — session data is held in memory only and is cleared when you close the tab.</p>
           <p><strong>Data We Do Not Collect</strong></p>
@@ -53,10 +53,14 @@ export default function FooterBar() {
           <p>CenterScope uses browser sessionStorage to cache API responses and display preferences during your session. This data is cleared automatically when you close the tab and is never transmitted anywhere.</p>
           <p><strong>Cookies</strong></p>
           <p>CenterScope does not set cookies.</p>
+          <p><strong>EU / GDPR</strong></p>
+          <p>CenterScope does not process personal data as defined under the General Data Protection Regulation (GDPR). Anonymous analytics are processed on the basis of legitimate interest (understanding how the application is used to improve it). Because no personal data is collected, GDPR data subject rights (access, erasure, portability) do not apply to CenterScope directly. For questions about how PostHog handles anonymised telemetry, refer to PostHog's privacy policy. GDPR enquiries: <a href="mailto:info@centerscope.app" className={styles.modalLink}>info@centerscope.app</a>.</p>
+          <p><strong>US / CCPA &amp; State Privacy Laws</strong></p>
+          <p>CenterScope does not collect, sell, or share personal information as defined by the California Consumer Privacy Act (CCPA / CPRA) or equivalent state laws (Virginia, Colorado, Texas, and others). No categories of personal information are collected, and there is no opt-out required. These statements apply equally to residents of all US states with consumer privacy legislation.</p>
+          <p><strong>India / DPDP Act 2023</strong></p>
+          <p>CenterScope does not process personal data of individuals in India within the meaning of the Digital Personal Data Protection Act 2023. No consent is sought because no personal data is collected. For grievance redress, contact: <a href="mailto:info@centerscope.app" className={styles.modalLink}>info@centerscope.app</a>. Grievances will be acknowledged within 72 hours and resolved within 30 days.</p>
           <p><strong>Contact</strong></p>
-          <p>For privacy-related questions:{' '}
-            <a href="mailto:info@centerscope.app" className={styles.modalLink}>info@centerscope.app</a>
-          </p>
+          <p>Privacy questions: <a href="mailto:info@centerscope.app" className={styles.modalLink}>info@centerscope.app</a></p>
         </Modal>
       )}
 
@@ -72,9 +76,7 @@ export default function FooterBar() {
           <p><strong>Permitted Use</strong></p>
           <p>CenterScope is provided for personal, non-commercial, educational use. You may not scrape or redistribute data from the application, use it to support any commercial aviation operation, or attempt to circumvent any rate limiting or access controls.</p>
           <p><strong>Intellectual Property</strong></p>
-          <p>The CenterScope name, logo, and visual design are the property of the creator. Flight data is sourced from public APIs — CenterScope claims no ownership over flight data. Source code is available at{' '}
-            <a href="https://github.com/mello-io/centerscope" target="_blank" rel="noopener noreferrer" className={styles.modalLink}>github.com/mello-io/centerscope</a>.
-          </p>
+          <p>The CenterScope name, logo, and visual design are the property of the creator. Flight data is sourced from public APIs — CenterScope claims no ownership over flight data. Source code is proprietary and not publicly available.</p>
           <p><strong>Disclaimer of Warranties</strong></p>
           <p>CenterScope is provided "as is" without warranty of any kind. The creator makes no representations about the accuracy, reliability, or availability of the service.</p>
           <p><strong>Limitation of Liability</strong></p>
@@ -101,10 +103,6 @@ export default function FooterBar() {
           <p>Found a security issue? Email{' '}
             <a href="mailto:security@centerscope.app" className={styles.modalLink}>
               security@centerscope.app
-            </a>
-            {' '}or open an issue at{' '}
-            <a href="https://github.com/mello-io/centerscope" target="_blank" rel="noopener noreferrer" className={styles.modalLink}>
-              github.com/mello-io/centerscope
             </a>
           </p>
         </Modal>
