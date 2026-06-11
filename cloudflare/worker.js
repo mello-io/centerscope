@@ -76,7 +76,10 @@ export default {
       ])
 
       const flightroute = csData?.response?.flightroute ?? null
-      const aircraft    = typeof acData?.response === 'object' ? acData.response : null
+      const rawAc       = acData?.response?.aircraft ?? null
+      const aircraft    = rawAc
+        ? { icao_type: rawAc.ICAOTypeCode ?? null, type: rawAc.Type ?? null }
+        : null
 
       return new Response(JSON.stringify({ flightroute, aircraft }), {
         status: 200,
