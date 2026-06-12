@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import useRadarStore from '../../store/radarStore'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
-import { enrichFlight } from '../../services/aviationstack'
+import { enrichFlight } from '../../services/enrichment'
 import { formatAltitude, msToKnots, formatVerticalRate } from '../../utils/geo'
 import { isEmergency, getSquawkLabel } from '../../utils/squawk'
 import styles from './FlightDetailPanel.module.css'

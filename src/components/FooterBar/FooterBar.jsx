@@ -99,7 +99,7 @@ export default function FooterBar() {
         <Modal title="SECURITY NOTICE" onClose={() => setOpen(null)}>
           <p>The OpenAIP key used in this application is stored as a Cloudflare Worker secret and is never exposed to the browser. No API keys are committed to the source repository.</p>
           <p>This application runs entirely in the browser. No user data, flight queries, or personal information is stored or transmitted to any server operated by CenterScope.</p>
-          <p>Data requests are made from your browser to third-party APIs (adsb.lol, adsbdb.com, aviationweather.gov, OpenAIP) via a Cloudflare Worker proxy. Please review the privacy policies of those services for details on how they handle request data.</p>
+          <p>Aircraft positions (adsb.lol) and flight enrichment (adsbdb.com) are fetched directly from your browser. Weather (aviationweather.gov) and airspace data (OpenAIP) are routed through a Cloudflare Worker proxy. Please review the privacy policies of those services for details on how they handle request data.</p>
           <p>Found a security issue? Email{' '}
             <a href="mailto:security@centerscope.app" className={styles.modalLink}>
               security@centerscope.app

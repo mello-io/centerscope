@@ -54,39 +54,6 @@ export default {
       })
     }
 
-    // Flight enrichment — adsbdb.com (free, no key) for route + operator + aircraft type
-    if (url.pathname === '/enrich') {
-      const callsign = url.searchParams.get('callsign')
-      const hex      = url.searchParams.get('hex')
-
-      if (!callsign) {
-        return new Response(JSON.stringify({ flightroute: null, aircraft: null }), {
-          status: 200,
-          headers: { ...CORS, 'Content-Type': 'application/json' },
-        })
-      }
-
-      const [csData, acData] = await Promise.all([
-        fetch(`https://api.adsbdb.com/v0/callsign/${encodeURIComponent(callsign)}`, { headers: UA })
-          .then(r => r.ok ? r.json() : null).catch(() => null),
-        hex
-          ? fetch(`https://api.adsbdb.com/v0/aircraft/${encodeURIComponent(hex)}`, { headers: UA })
-              .then(r => r.ok ? r.json() : null).catch(() => null)
-          : Promise.resolve(null),
-      ])
-
-      const flightroute = csData?.response?.flightroute ?? null
-      const rawAc       = acData?.response?.aircraft ?? null
-      const aircraft    = rawAc
-        ? { icao_type: rawAc.ICAOTypeCode ?? null, type: rawAc.Type ?? null }
-        : null
-
-      return new Response(JSON.stringify({ flightroute, aircraft }), {
-        status: 200,
-        headers: { ...CORS, 'Content-Type': 'application/json' },
-      })
-    }
-
     // Airspace — OpenAIP key kept server-side
     if (url.pathname === '/airspace') {
       if (!env.OPENAIP_KEY) {
