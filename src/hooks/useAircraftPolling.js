@@ -42,11 +42,11 @@ export function useAircraftPolling() {
       } catch (err) {
         if (cancelled) return
         if (err.status === 429) {
-          console.warn('[OpenSky] Rate limited — backing off 30s')
+          if (import.meta.env.DEV) console.warn('[adsb.lol] Rate limited, backing off 30s')
           setDataStatus('rate-limited')
           backoffMs = RATE_LIMIT_BACKOFF_MS
         } else {
-          console.warn('[OpenSky] Fetch error — retaining last positions:', err.message)
+          if (import.meta.env.DEV) console.warn('[adsb.lol] Fetch error, retaining last positions:', err.message)
           setDataStatus('error')
           backoffMs = POLL_INTERVAL_MS
         }

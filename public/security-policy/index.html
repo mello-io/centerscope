@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Security Policy | CenterScope</title>
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://centerscope.app/security-policy/" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src https://fonts.gstatic.com; link-src https://fonts.googleapis.com;">
+    <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet" />
+    <style>
+      *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+      :root {
+        --bg:          #0a0f0a;
+        --surface:     #0d1a0d;
+        --border:      #1a2e1a;
+        --radar:       #00ff41;
+        --radar-dim:   #00cc33;
+        --radar-faint: rgba(0, 255, 65, 0.12);
+        --text:        #b8d4b8;
+        --text-muted:  #5a7a5a;
+        --mono:        'JetBrains Mono', monospace;
+        --sans:        'Space Grotesk', system-ui, sans-serif;
+      }
+
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font-family: var(--mono);
+        font-size: 14px;
+        line-height: 1.7;
+        min-height: 100vh;
+        padding: 48px 24px 80px;
+      }
+
+      .page {
+        max-width: 680px;
+        margin: 0 auto;
+      }
+
+      .back {
+        display: inline-block;
+        color: var(--radar-dim);
+        text-decoration: none;
+        font-size: 12px;
+        letter-spacing: 0.08em;
+        margin-bottom: 40px;
+        opacity: 0.7;
+        transition: opacity 0.15s;
+      }
+      .back:hover { opacity: 1; }
+      .back::before { content: '← '; }
+
+      header { margin-bottom: 48px; }
+
+      .brand {
+        font-family: var(--sans);
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--radar);
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        margin-bottom: 8px;
+      }
+
+      h1 {
+        font-family: var(--sans);
+        font-size: 24px;
+        font-weight: 600;
+        color: var(--radar);
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        margin-bottom: 8px;
+      }
+
+      .meta {
+        font-size: 11px;
+        color: var(--text-muted);
+        letter-spacing: 0.06em;
+      }
+
+      hr {
+        border: none;
+        border-top: 1px solid var(--border);
+        margin: 32px 0;
+      }
+
+      section { margin-bottom: 36px; }
+
+      h2 {
+        font-family: var(--sans);
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--radar-dim);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        margin-bottom: 14px;
+      }
+
+      p { margin-bottom: 12px; color: var(--text); }
+      p:last-child { margin-bottom: 0; }
+
+      ul {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+      }
+
+      ul li {
+        padding: 4px 0 4px 20px;
+        position: relative;
+        color: var(--text);
+      }
+
+      ul li::before {
+        content: '·';
+        position: absolute;
+        left: 6px;
+        color: var(--radar-dim);
+      }
+
+      .contact-block {
+        background: var(--radar-faint);
+        border: 1px solid var(--border);
+        border-left: 3px solid var(--radar-dim);
+        padding: 16px 20px;
+        margin: 16px 0;
+      }
+
+      .contact-block p { margin-bottom: 4px; }
+
+      a {
+        color: var(--radar);
+        text-decoration: none;
+      }
+      a:hover { text-decoration: underline; }
+
+      .scope-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+        margin-top: 8px;
+      }
+
+      .scope-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        padding: 14px 16px;
+      }
+
+      .scope-card .scope-label {
+        font-size: 11px;
+        font-weight: 500;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        margin-bottom: 8px;
+      }
+
+      .scope-card.in .scope-label  { color: var(--radar); }
+      .scope-card.out .scope-label { color: var(--text-muted); }
+
+      footer {
+        margin-top: 64px;
+        padding-top: 24px;
+        border-top: 1px solid var(--border);
+        font-size: 11px;
+        color: var(--text-muted);
+        letter-spacing: 0.04em;
+      }
+
+      footer a { color: var(--text-muted); }
+      footer a:hover { color: var(--radar-dim); }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <a href="https://centerscope.app" class="back">CenterScope</a>
+
+      <header>
+        <div class="brand">CenterScope</div>
+        <h1>Security Policy</h1>
+        <div class="meta">Responsible Disclosure · Effective 2026-06-14</div>
+      </header>
+
+      <hr />
+
+      <section>
+        <h2>Overview</h2>
+        <p>
+          CenterScope takes the security of its application seriously. If you
+          discover a security vulnerability, we ask that you report it to us
+          privately before public disclosure to allow time for remediation.
+        </p>
+      </section>
+
+      <section>
+        <h2>How to Report</h2>
+        <div class="contact-block">
+          <p>Email: <a href="mailto:security@centerscope.app">security@centerscope.app</a></p>
+          <p>Please encrypt sensitive reports using PGP if possible.</p>
+        </div>
+        <p>Please include:</p>
+        <ul>
+          <li>A clear description of the vulnerability</li>
+          <li>Steps to reproduce the issue</li>
+          <li>Potential impact assessment</li>
+          <li>Any suggested remediation steps</li>
+          <li>Your contact details (if you wish to be credited)</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>Our Commitment</h2>
+        <ul>
+          <li>We will acknowledge receipt within 72 hours</li>
+          <li>We will provide a remediation update within 14 days</li>
+          <li>We will credit researchers who disclose responsibly, unless anonymity is requested</li>
+          <li>We will not take legal action against good-faith researchers acting within this policy</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>Scope</h2>
+        <div class="scope-grid">
+          <div class="scope-card in">
+            <div class="scope-label">In Scope</div>
+            <ul>
+              <li>centerscope.app (production)</li>
+              <li>Cloudflare Worker proxy</li>
+            </ul>
+          </div>
+          <div class="scope-card out">
+            <div class="scope-label">Out of Scope</div>
+            <ul>
+              <li>adsb.lol, adsbdb.com, OpenAIP</li>
+              <li>aviationweather.gov</li>
+              <li>GitHub infrastructure</li>
+              <li>Cloudflare infrastructure</li>
+              <li>Name.com DNS infrastructure</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2>Safe Harbor</h2>
+        <p>
+          CenterScope will not pursue legal action against security researchers
+          who discover and report vulnerabilities in good faith in accordance
+          with this policy. We consider this research to be authorised conduct
+          and will not initiate or support any legal action against you for it.
+        </p>
+        <p>
+          We ask that you do not access, modify, or delete user data; do not
+          perform denial-of-service attacks; and do not disclose the
+          vulnerability publicly before we have had a reasonable time to
+          address it.
+        </p>
+      </section>
+
+      <hr />
+
+      <footer>
+        <p>
+          <a href="https://centerscope.app">centerscope.app</a> ·
+          <a href="https://centerscope.app/.well-known/security.txt">security.txt</a> ·
+          Policy effective 2026-06-14 · Next review 2027-06-14
+        </p>
+      </footer>
+    </div>
+  </body>
+</html>

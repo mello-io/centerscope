@@ -1,7 +1,20 @@
-const CORS = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET, OPTIONS',
-  'Access-Control-Allow-Headers': '*',
+const PROD_ORIGIN = 'https://centerscope.app'
+
+function isAllowedOrigin(origin) {
+  if (origin === PROD_ORIGIN) return true
+  if (/^https?:\/\/localhost(:\d+)?$/.test(origin)) return true
+  if (/^https?:\/\/127\.0\.0\.1(:\d+)?$/.test(origin)) return true
+  return false
+}
+
+function corsHeaders(request) {
+  const origin = request.headers.get('Origin') ?? ''
+  const allowed = isAllowedOrigin(origin) ? origin : PROD_ORIGIN
+  return {
+    'Access-Control-Allow-Origin': allowed,
+    'Access-Control-Allow-Methods': 'GET, OPTIONS',
+    'Access-Control-Allow-Headers': '*',
+  }
 }
 
 const UA = { 'User-Agent': 'CenterScope/1.3' }
@@ -15,7 +28,7 @@ async function tryFetch(url) {
 export default {
   async fetch(request, env) {
     if (request.method === 'OPTIONS') {
-      return new Response(null, { status: 204, headers: CORS })
+      return new Response(null, { status: 204, headers: corsHeaders(request) })
     }
 
     const url = new URL(request.url)
@@ -41,16 +54,16 @@ export default {
           const ac = json.ac ?? json.aircraft ?? []
           return new Response(JSON.stringify({ ac }), {
             status: 200,
-            headers: { ...CORS, 'Content-Type': 'application/json', 'X-Source': src.name },
+            headers: { ...corsHeaders(request), 'Content-Type': 'application/json', 'X-Source': src.name },
           })
         } catch (err) {
           lastError = err
         }
       }
 
-      return new Response(JSON.stringify({ error: 'all sources unavailable', detail: lastError?.message }), {
+      return new Response(JSON.stringify({ error: 'all sources unavailable' }), {
         status: 503,
-        headers: { ...CORS, 'Content-Type': 'application/json' },
+        headers: { ...corsHeaders(request), 'Content-Type': 'application/json' },
       })
     }
 
@@ -59,7 +72,7 @@ export default {
       if (!env.OPENAIP_KEY) {
         return new Response(JSON.stringify({ items: [] }), {
           status: 200,
-          headers: { ...CORS, 'Content-Type': 'application/json' },
+          headers: { ...corsHeaders(request), 'Content-Type': 'application/json' },
         })
       }
 
@@ -74,7 +87,7 @@ export default {
       const body = await res.text()
       return new Response(body, {
         status: res.status,
-        headers: { ...CORS, 'Content-Type': 'application/json' },
+        headers: { ...corsHeaders(request), 'Content-Type': 'application/json' },
       })
     }
 
@@ -85,7 +98,7 @@ export default {
       const body = await res.text()
       return new Response(body, {
         status: res.status,
-        headers: { ...CORS, 'Content-Type': 'application/json' },
+        headers: { ...corsHeaders(request), 'Content-Type': 'application/json' },
       })
     }
 
@@ -96,7 +109,7 @@ export default {
       const body = await res.text()
       return new Response(body, {
         status: res.status,
-        headers: { ...CORS, 'Content-Type': 'application/json' },
+        headers: { ...corsHeaders(request), 'Content-Type': 'application/json' },
       })
     }
 
@@ -106,7 +119,7 @@ export default {
       const body = await res.text()
       return new Response(body, {
         status: res.status,
-        headers: { ...CORS, 'Content-Type': 'application/json' },
+        headers: { ...corsHeaders(request), 'Content-Type': 'application/json' },
       })
     }
 
@@ -116,10 +129,10 @@ export default {
       const body = await res.text()
       return new Response(body, {
         status: res.status,
-        headers: { ...CORS, 'Content-Type': 'application/json' },
+        headers: { ...corsHeaders(request), 'Content-Type': 'application/json' },
       })
     }
 
-    return new Response('Not found', { status: 404, headers: CORS })
+    return new Response('Not found', { status: 404, headers: corsHeaders(request) })
   },
 }
