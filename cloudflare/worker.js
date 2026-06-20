@@ -41,6 +41,7 @@ export default {
 
       const sources = [
         { url: `https://api.adsb.lol/v2/lat/${lat}/lon/${lon}/dist/${dist}`,         name: 'adsb.lol' },
+        { url: `https://api.airplanes.live/v2/point/${lat}/${lon}/${dist}`,          name: 'airplanes.live' },
         { url: `https://opendata.adsb.fi/api/v2/lat/${lat}/lon/${lon}/dist/${dist}`, name: 'adsb.fi' },
         { url: `https://api.adsb.lol/aircraft/?lat=${lat}&lon=${lon}&dist=${dist}`,  name: 'adsb.lol-legacy' },
       ]

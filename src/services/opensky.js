@@ -1,9 +1,6 @@
 /**
- * Aircraft data service — powered by adsb.lol (open ADS-B, no auth, CORS-enabled).
- * Docs: https://api.adsb.lol/
- *
- * Returns the same Aircraft object shape used throughout the app so no other
- * files need to change.
+ * Aircraft data service — powered by adsb.lol via Cloudflare Worker proxy.
+ * Worker handles 3-source failover; direct fallback used only if Worker URL unset.
  */
 
 const BASE_URL = import.meta.env.VITE_WORKER_URL ?? 'https://api.adsb.lol'
@@ -48,13 +45,13 @@ function normalizeAc(ac) {
 export async function fetchAircraft(bounds, { includeGround = false } = {}) {
   const { lamin, lamax, lomin, lomax } = bounds
 
-  const centerLat = ((lamin + lamax) / 2).toFixed(4)
-  const centerLon = ((lomin + lomax) / 2).toFixed(4)
-  const url = `${BASE_URL}/aircraft/?lat=${centerLat}&lon=${centerLon}&dist=250`
+  const lat  = ((lamin + lamax) / 2).toFixed(4)
+  const lon  = ((lomin + lomax) / 2).toFixed(4)
+  const dist = '250'
 
-  const res = await fetch(url, {
-    signal: AbortSignal.timeout(10_000),
-  })
+  const url = `${BASE_URL}/aircraft/?lat=${lat}&lon=${lon}&dist=${dist}`
+
+  const res = await fetch(url, { signal: AbortSignal.timeout(10_000) })
 
   if (!res.ok) {
     const err = new Error(`adsb.lol ${res.status}`)
@@ -63,7 +60,7 @@ export async function fetchAircraft(bounds, { includeGround = false } = {}) {
   }
 
   const data = await res.json()
-  const aircraft = data.ac ?? []
+  const aircraft = data.ac ?? data.aircraft ?? []
 
   return aircraft
     .map(normalizeAc)
